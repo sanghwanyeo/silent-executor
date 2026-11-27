@@ -25,47 +25,86 @@
   canvas#gl {
     position: fixed; inset: 0; width: 100%; height: 100%; display: block;
   }
+  /* HUD */
   .hud {
     position: fixed; inset: 0; pointer-events: none;
     display: flex; flex-direction: column; justify-content: space-between;
     padding: 16px 18px;
   }
-  .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .stat-cluster { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hud-top {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  }
+  .stat-cluster {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
   .pill {
     background: var(--panel); border: 1px solid var(--border);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     padding: 7px 12px; border-radius: 8px;
     display: flex; flex-direction: column; min-width: 88px;
   }
-  .pill .lbl { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
-  .pill .val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .pill .lbl {
+    font-size: 10px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase;
+  }
+  .pill .val {
+    font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
   .val.cyan { color: var(--cyan); }
   .val.gold { color: var(--gold); }
   .val.crimson { color: var(--crimson); }
+
   .progress-wrap {
     flex: 1; max-width: 340px; min-width: 140px;
-    background: var(--panel); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px;
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 8px;
   }
-  .progress-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
-  .progress-bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
-  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--gold)); transition: width 0.1s linear; }
-  .hud-actions { display: flex; gap: 8px; pointer-events: auto; }
+  .progress-head {
+    display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px;
+  }
+  .progress-bar {
+    height: 6px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--gold));
+    transition: width 0.1s linear;
+  }
+
+  .hud-actions {
+    display: flex; gap: 8px; pointer-events: auto;
+  }
   .icon-btn {
     background: var(--panel); border: 1px solid var(--border); color: var(--ink);
     padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700;
+    transition: background 0.15s, border-color 0.15s;
   }
+  .icon-btn:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.35); }
+
   .boss-bar-wrap {
     position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
     width: min(440px, 86vw); background: var(--panel); border: 1px solid rgba(255,59,92,0.45);
     padding: 8px 12px; border-radius: 8px; display: none; pointer-events: none;
   }
   .boss-bar-wrap.active { display: block; }
-  .boss-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--crimson); letter-spacing: 0.06em; margin-bottom: 5px; }
+  .boss-head {
+    display: flex; justify-content: space-between; font-size: 12px; font-weight: 800;
+    color: var(--crimson); letter-spacing: 0.06em; margin-bottom: 5px;
+  }
   .boss-bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
   .boss-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--crimson), #ff8fa3); }
-  .toast-feed { position: fixed; top: 136px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
-  .toast { background: rgba(10,14,22,0.85); border: 1px solid var(--cyan); color: var(--ink); padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 800; animation: toastPop 0.95s ease forwards; white-space: nowrap; }
+
+  .toast-feed {
+    position: fixed; top: 136px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    pointer-events: none;
+  }
+  .toast {
+    background: rgba(10, 14, 22, 0.85); border: 1px solid var(--cyan);
+    color: var(--ink); padding: 6px 14px; border-radius: 99px;
+    font-size: 13px; font-weight: 800; letter-spacing: 0.04em;
+    animation: toastPop 0.95s ease forwards;
+    white-space: nowrap;
+  }
   .toast.bad { border-color: var(--crimson); color: #ff9eb0; }
   .toast.gold { border-color: var(--gold); color: var(--gold); }
   @keyframes toastPop {
@@ -74,48 +113,116 @@
     80% { opacity: 1; transform: translateY(-8px) scale(1); }
     100% { opacity: 0; transform: translateY(-20px) scale(0.96); }
   }
-  .hud-bottom { display: flex; justify-content: center; align-items: center; font-size: 12px; color: rgba(255,255,255,0.52); letter-spacing: 0.04em; }
+
+  .hud-bottom {
+    display: flex; justify-content: center; align-items: center;
+    font-size: 12px; color: rgba(255,255,255,0.52); letter-spacing: 0.04em;
+  }
+
+  /* Overlay Screens */
   .overlay {
-    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 40%, rgba(14,20,34,0.72), rgba(5,6,10,0.92));
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity 0.25s ease;
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 40%, rgba(14, 20, 34, 0.72), rgba(5, 6, 10, 0.92));
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    transition: opacity 0.25s ease;
   }
   .overlay.hidden { opacity: 0; pointer-events: none; }
-  .card { width: min(460px,90vw); background: rgba(12,15,24,0.92); border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 28px 26px; box-shadow: 0 24px 64px rgba(0,0,0,0.65); text-align: center; }
-  .badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: var(--cyan); border: 1px solid rgba(62,243,255,0.35); padding: 4px 10px; border-radius: 99px; margin-bottom: 12px; }
-  .card h1 { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 8px; }
-  .card p { font-size: 14px; line-height: 1.6; color: var(--muted); margin-bottom: 20px; }
-  .summary-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 22px; }
-  .sum-box { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px 6px; }
+  .card {
+    width: min(460px, 90vw);
+    background: rgba(12, 15, 24, 0.92);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 16px; padding: 28px 26px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.65);
+    text-align: center;
+  }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.14em;
+    color: var(--cyan); border: 1px solid rgba(62,243,255,0.35);
+    padding: 4px 10px; border-radius: 99px; margin-bottom: 12px;
+  }
+  .card h1 {
+    font-size: 28px; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 8px;
+  }
+  .card p {
+    font-size: 14px; line-height: 1.6; color: var(--muted); margin-bottom: 20px;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 22px;
+  }
+  .sum-box {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 10px 6px;
+  }
   .sum-box .k { font-size: 11px; color: var(--muted); }
-  .sum-box .v { font-size: 18px; font-weight: 800; margin-top: 4px; }
-  .primary-btn { width: 100%; padding: 14px 18px; border: none; border-radius: 10px; background: linear-gradient(135deg,var(--cyan),#6b7cff); color: #050810; font-size: 15px; font-weight: 900; cursor: pointer; }
+  .sum-box .v { font-size: 18px; font-weight: 800; margin-top: 4px; color: var(--ink); }
+  .primary-btn {
+    width: 100%; padding: 14px 18px; border: none; border-radius: 10px;
+    background: linear-gradient(135deg, var(--cyan), #6b7cff);
+    color: #050810; font-size: 15px; font-weight: 900; letter-spacing: 0.04em;
+    cursor: pointer; transition: transform 0.12s, filter 0.15s;
+  }
+  .primary-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .primary-btn:active { transform: translateY(1px); }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
+
 <div class="hud">
   <div class="hud-top">
     <div class="stat-cluster">
-      <div class="pill"><span class="lbl">집행 화력</span><span class="val cyan" id="uiPower">12</span></div>
-      <div class="pill"><span class="lbl">침묵 배율</span><span class="val gold" id="uiMult">×1.0</span></div>
-      <div class="pill"><span class="lbl">수거 계약서</span><span class="val" id="uiContracts">0</span></div>
+      <div class="pill">
+        <span class="lbl">집행 화력</span>
+        <span class="val cyan" id="uiPower">12</span>
+      </div>
+      <div class="pill">
+        <span class="lbl">침묵 배율</span>
+        <span class="val gold" id="uiMult">×1.0</span>
+      </div>
+      <div class="pill">
+        <span class="lbl">수거 계약서</span>
+        <span class="val" id="uiContracts">0</span>
+      </div>
     </div>
+
     <div class="progress-wrap">
-      <div class="progress-head"><span id="uiStage">SECTOR 01</span><span id="uiDist">0%</span></div>
+      <div class="progress-head">
+        <span id="uiStage">SECTOR 01</span>
+        <span id="uiDist">0%</span>
+      </div>
       <div class="progress-bar"><div class="progress-fill" id="uiProg"></div></div>
     </div>
-    <div class="hud-actions"><button class="icon-btn" id="btnMute">SFX ON</button><button class="icon-btn" id="btnRestart">재시작</button></div>
+
+    <div class="hud-actions">
+      <button class="icon-btn" id="btnMute">SFX ON</button>
+      <button class="icon-btn" id="btnRestart">재시작</button>
+    </div>
   </div>
-  <div class="hud-bottom">좌우 드래그 또는 A / D · ← / → 로 게이트를 선택 통과하세요</div>
+
+  <div class="hud-bottom">
+    좌우 드래그 또는 A / D · ← / → 로 게이트를 선택 통과하세요
+  </div>
 </div>
-<div class="boss-bar-wrap" id="bossWrap"><div class="boss-head"><span>최종 감사관 // FINAL AUDITOR</span><span id="bossHpTxt">100%</span></div><div class="boss-bar"><div class="boss-fill" id="bossFill"></div></div></div>
+
+<div class="boss-bar-wrap" id="bossWrap">
+  <div class="boss-head">
+    <span>최종 감사관 // FINAL AUDITOR</span>
+    <span id="bossHpTxt">100%</span>
+  </div>
+  <div class="boss-bar"><div class="boss-fill" id="bossFill"></div></div>
+</div>
+
 <div class="toast-feed" id="toastFeed"></div>
+
 <div class="overlay" id="overlay">
   <div class="card">
     <div class="badge" id="ovBadge">WEBGL2 · PROCEDURAL AUDIO</div>
     <h1 id="ovTitle">침묵의 집행자</h1>
-    <p id="ovDesc">반투명 연산 게이트를 좌우로 돌파해 화력을 증폭하세요.<br/>적들은 흑백 실루엣으로 경직되어 소멸합니다.</p>
+    <p id="ovDesc">
+      반투명 연산 게이트를 좌우로 돌파해 화력을 기하급수적으로 증폭하세요.<br/>
+      적들은 흑백 실루엣으로 경직되어 소멸하고, 계약서로 깔끔하게 수거됩니다.
+    </p>
     <div class="summary-grid" id="ovStats" style="display:none;">
       <div class="sum-box"><div class="k">최종 화력</div><div class="v" id="stPower">0</div></div>
       <div class="sum-box"><div class="k">수거 계약서</div><div class="v" id="stContracts">0</div></div>
@@ -124,38 +231,1053 @@
     <button class="primary-btn" id="btnStart">집행 개시 (START)</button>
   </div>
 </div>
+
 <script>
 (() => {
-'use strict';
-const canvas=document.getElementById('gl');
-const ctx=canvas.getContext('2d');
-const ui={power:document.getElementById('uiPower'),mult:document.getElementById('uiMult'),contracts:document.getElementById('uiContracts'),stage:document.getElementById('uiStage'),dist:document.getElementById('uiDist'),prog:document.getElementById('uiProg'),bossWrap:document.getElementById('bossWrap'),bossFill:document.getElementById('bossFill'),bossTxt:document.getElementById('bossHpTxt'),toast:document.getElementById('toastFeed'),overlay:document.getElementById('overlay'),title:document.getElementById('ovTitle'),desc:document.getElementById('ovDesc'),badge:document.getElementById('ovBadge'),stats:document.getElementById('ovStats'),sp:document.getElementById('stPower'),sc:document.getElementById('stContracts'),sk:document.getElementById('stKills'),start:document.getElementById('btnStart')};
-const state={mode:'title',time:0,dist:0,speed:150,power:12,mult:1,contracts:0,kills:0,x:0,targetX:0,gates:[],bullets:[],enemies:[],papers:[],boss:null,stage:1,fire:0};
-let audio=null,muted=false;
-function tone(freq,duration,type='sine',gain=.04){if(muted)return;if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}
-function toast(text,bad=false,gold=false){const e=document.createElement('div');e.className='toast'+(bad?' bad':'')+(gold?' gold':'');e.textContent=text;ui.toast.appendChild(e);setTimeout(()=>e.remove(),950)}
-function resize(){canvas.width=innerWidth*Math.min(devicePixelRatio||1,2);canvas.height=innerHeight*Math.min(devicePixelRatio||1,2)}
-addEventListener('resize',resize);resize();
-const gateOptions=[
- {title:'침묵 배율',val:'×2',good:true,apply:s=>s.mult=Math.min(s.mult*2,128)},
- {title:'집행 화력',val:'+35',good:true,apply:s=>s.power+=35},
- {title:'화력 증폭',val:'×1.5',good:true,apply:s=>s.power=Math.round(s.power*1.5)},
- {title:'연사 가속',val:'×1.6',good:true,apply:s=>s.fire=Math.min(s.fire*1.6,18)},
- {title:'감사 패널티',val:'-20',good:false,apply:s=>s.power=Math.max(6,s.power-20)},
- {title:'배율 감쇄',val:'÷2',good:false,apply:s=>s.mult=Math.max(1,s.mult*.5)}
-];
-function spawnGate(y){let a,b;a=gateOptions[Math.floor(Math.random()*gateOptions.length)];do{b=gateOptions[Math.floor(Math.random()*gateOptions.length)]}while(a===b);if(Math.random()<.5)[a,b]=[b,a];state.gates.push({y,left:a,right:b,passed:false})}
-function spawnEnemy(y){for(let i=-2;i<=2;i++)if(Math.random()<.82)state.enemies.push({x:i*72,y:y-Math.random()*120,hp:25+state.stage*18,max:25+state.stage*18,frozen:0,dead:false})}
-function reset(){state.mode='playing';state.time=0;state.dist=0;state.power=12+(state.stage-1)*8;state.mult=1;state.contracts=0;state.kills=0;state.x=0;state.targetX=0;state.gates=[];state.bullets=[];state.enemies=[];state.papers=[];state.boss=null;state.fire=5.5;for(let i=0;i<5;i++)spawnGate(-i*260-260);for(let i=0;i<4;i++)spawnEnemy(-i*360-220);ui.overlay.classList.add('hidden');ui.bossWrap.classList.remove('active');updateHUD()}
-function updateHUD(){ui.power.textContent=Math.round(state.power*state.mult);ui.mult.textContent='×'+state.mult.toFixed(1);ui.contracts.textContent=state.contracts;ui.stage.textContent='SECTOR '+String(state.stage).padStart(2,'0');let pct=Math.min(100,Math.round(state.dist/2600*100));ui.dist.textContent=pct+'%';ui.prog.style.width=pct+'%'}
-function end(victory){state.mode=victory?'victory':'gameover';ui.badge.textContent=victory?'SECTOR '+String(state.stage).padStart(2,'0')+' CLEARED':'CONTRACT TERMINATED';ui.title.textContent=victory?'집행 완료':'집행 실패';ui.desc.innerHTML=victory?'최종 감사관을 침묵시키고 모든 계약서를 회수했습니다.<br/>다음 섹터로 진입하세요.':'적 모놀리스에 의해 분대가 돌파당했습니다.<br/>게이트 조합을 최적화해 다시 집행하세요.';ui.stats.style.display='grid';ui.sp.textContent=Math.round(state.power*state.mult);ui.sc.textContent=state.contracts;ui.sk.textContent=state.kills;ui.start.textContent=victory?'SECTOR '+String(state.stage+1).padStart(2,'0')+' 진입':'다시 집행 (RETRY)';ui.overlay.classList.remove('hidden');ui.bossWrap.classList.remove('active')}
-ui.start.onclick=()=>{if(state.mode==='victory'){state.stage++;reset()}else reset()};document.getElementById('btnRestart').onclick=reset;document.getElementById('btnMute').onclick=e=>{muted=!muted;e.target.textContent=muted?'SFX OFF':'SFX ON'};
-let dragging=false,lastX=0;canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;if(!audio&&window.AudioContext)audio=new AudioContext()});addEventListener('pointermove',e=>{if(dragging&&state.mode==='playing')state.targetX=Math.max(-260,Math.min(260,state.targetX+(e.clientX-lastX)*.8)),lastX=e.clientX});addEventListener('pointerup',()=>dragging=false);addEventListener('keydown',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')state.targetX-=35;if(e.code==='ArrowRight'||e.code==='KeyD')state.targetX+=35;state.targetX=Math.max(-260,Math.min(260,state.targetX))});
-let last=performance.now(),shoot=0;
-function update(dt){if(state.mode!=='playing')return;state.time+=dt;state.targetX=Math.max(-260,Math.min(260,state.targetX));state.x+=(state.targetX-state.x)*Math.min(1,dt*12);if(!state.boss){state.dist+=state.speed*dt;for(const g of state.gates){g.y+=state.speed*dt;if(!g.passed&&g.y>innerHeight*.72){g.passed=true;const option=state.x<0?g.left:g.right;option.apply(state);toast(option.title+' '+option.val,!option.good,option.good&&option.val.includes('×'));tone(option.good?440:150,.18,option.good?'sine':'sawtooth')}}while(state.gates.length&&state.gates[0].y>innerHeight+200)state.gates.shift();if(!state.gates.length||state.gates[state.gates.length-1].y>innerHeight*.2)spawnGate(-300);for(const e of state.enemies)e.y+=state.speed*.15*dt;if(state.dist>=2600&&(!state.boss)){state.boss={x:0,y:-100,hp:1600*state.stage,max:1600*state.stage};ui.bossWrap.classList.add('active')}}else{state.boss.y+=90*dt;state.boss.x=Math.sin(state.time*1.4)*140;let p=Math.max(0,state.boss.hp/state.boss.max);ui.bossFill.style.width=p*100+'%';ui.bossTxt.textContent=Math.ceil(p*100)+'%';if(state.boss.y>innerHeight*.65)end(false)}shoot-=dt;if(shoot<=0){shoot=1/state.fire*1.25;const dmg=state.power*state.mult;state.bullets.push({x:state.x,y:innerHeight*.78,v:Math.min(-900,-600-dmg*.1),dmg});tone(180+Math.min(state.power*2,500),.04,'triangle',.025)}for(let i=state.bullets.length-1;i>=0;i--){const b=state.bullets[i];b.y+=b.v*dt;if(state.boss&&Math.abs(b.x-state.boss.x)<190&&Math.abs(b.y-state.boss.y)<120){state.boss.hp-=b.dmg;state.bullets.splice(i,1);tone(95,.08,'sawtooth',.04);if(state.boss.hp<=0){state.contracts+=25;state.kills++;end(true)}continue}for(let j=state.enemies.length-1;j>=0;j--){const e=state.enemies[j];if(e.dead||e.frozen)continue;if(Math.abs(b.x-e.x-innerWidth/2)<38&&Math.abs(b.y-e.y)<42){e.hp-=b.dmg;state.bullets.splice(i,1);if(e.hp<=0){e.dead=true;e.frozen=.25;state.kills++;tone(260,.08,'sine',.05);for(let k=0;k<3;k++)state.papers.push({x:e.x+innerWidth/2,y:e.y,vx:(Math.random()-.5)*180,vy:-120-Math.random()*100,a:0})}break}}if(b.y<-100)state.bullets.splice(i,1)}for(let i=state.enemies.length-1;i>=0;i--){const e=state.enemies[i];if(e.dead){e.frozen-=dt;if(e.frozen<=0)state.enemies.splice(i,1)}else if(e.y>innerHeight*.72&&Math.abs(e.x+innerWidth/2-state.x)<55){state.power-=12;state.enemies.splice(i,1);tone(90,.14,'sawtooth',.07);if(state.power<=0)end(false)}}for(let i=state.papers.length-1;i>=0;i--){const p=state.papers[i];p.a+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;if(p.a>.35){p.x+=(state.x-innerWidth/2-p.x)*dt*5;p.y+=(innerHeight*.78-p.y)*dt*5}if(p.a>1.4){state.contracts++;state.papers.splice(i,1)}}updateHUD()}
-function drawGate(g){const w=innerWidth*.42,h=150,cx=innerWidth/2;for(const side of ['left','right']){const opt=g[side],good=opt.good,x=side==='left'?cx-w/2-12:cx+w/2+12;ctx.save();ctx.globalAlpha=.82;ctx.fillStyle=good?(opt.val.includes('×')?'rgba(255,209,102,.20)':'rgba(62,243,255,.18)'):'rgba(255,59,92,.20)';ctx.fillRect(x-w/2,g.y-w/2,w,h);ctx.strokeStyle=good?(opt.val.includes('×')?'#ffd166':'#3ef3ff'):'#ff3b5c';ctx.lineWidth=3;ctx.strokeRect(x-w/2,g.y-w/2,w,h);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='700 18px system-ui';ctx.fillText(opt.title,x,g.y-w/2+38);ctx.font='900 48px system-ui';ctx.fillStyle=good?(opt.val.includes('×')?'#ffd166':'#9bf8ff'):'#ff9eb0';ctx.fillText(opt.val,x,g.y-w/2+95);ctx.restore()}}
-function render(){resize();ctx.fillStyle='#080b12';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(canvas.width/innerWidth,canvas.height/innerHeight);const cy=innerHeight*.78,roadW=520;ctx.fillStyle='#111522';ctx.fillRect(innerWidth/2-roadW/2,0,roadW,innerHeight);ctx.strokeStyle='rgba(62,243,255,.25)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(innerWidth/2,0);ctx.lineTo(innerWidth/2,innerHeight);ctx.stroke();for(let y=-100+(state.dist*.12%80);y<innerHeight;y+=80){ctx.fillStyle='rgba(120,150,200,.10)';ctx.fillRect(innerWidth/2-roadW/2,y,roadW,3)}for(const g of state.gates)drawGate(g);ctx.fillStyle='#f1f5ff';for(let i=-2;i<=2;i++){ctx.save();ctx.translate(innerWidth/2+state.x+i*20,cy);ctx.fillRect(-8,-28,16,56);ctx.fillStyle='#3ef3ff';ctx.fillRect(-6,-14,12,5);ctx.restore()}for(const b of state.bullets){ctx.fillStyle='#64efff';ctx.fillRect(innerWidth/2+b.x-4,b.y,8,28)}for(const e of state.enemies){const x=innerWidth/2+e.x,y=e.y;if(e.dead){ctx.fillStyle='#eef1f5';ctx.fillRect(x-25,y-32,50,64)}else{ctx.fillStyle='#151925';ctx.fillRect(x-26,y-34,52,68);ctx.fillStyle='#ff3b5c';ctx.fillRect(x-12,y-4,24,5)}}if(state.boss){const b=state.boss,x=innerWidth/2+b.x,y=b.y;ctx.fillStyle='#1a1822';ctx.fillRect(x-100,y-100,200,200);ctx.fillStyle='#ff3b5c';ctx.fillRect(x-55,y-10,110,18)}for(const p of state.papers){ctx.fillStyle='#ffd166';ctx.fillRect(p.x+p.x-innerWidth/2,p.y,10,14)}ctx.restore()}
-function loop(now){const dt=Math.min((now-last)/1000,.033);last=now;update(dt);render();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+  'use strict';
+
+  /* =========================================================================
+     1. MATH UTILITIES (Column-Major Mat4 for WebGL2)
+     ========================================================================= */
+  const Mat4 = {
+    create() {
+      const m = new Float32Array(16);
+      m[0] = m[5] = m[10] = m[15] = 1;
+      return m;
+    },
+    perspective(out, fovy, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovy * 0.5);
+      const nf = 1 / (near - far);
+      out.fill(0);
+      out[0] = f / aspect;
+      out[5] = f;
+      out[10] = (far + near) * nf;
+      out[11] = -1;
+      out[14] = (2 * far * near) * nf;
+      return out;
+    },
+    lookAt(out, eye, center, up) {
+      let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len; zy /= len; zz /= len;
+      let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+      len = Math.hypot(xx, xy, xz) || 1;
+      xx /= len; xy /= len; xz /= len;
+      let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+      out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
+      out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
+      out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
+      out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+      out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+      out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+      out[15]=1;
+      return out;
+    },
+    multiply(out, a, b) {
+      const a00=a[0],a01=a[1],a02=a[2],a03=a[3], a10=a[4],a11=a[5],a12=a[6],a13=a[7],
+            a20=a[8],a21=a[9],a22=a[10],a23=a[11], a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+      let b0=b[0],b1=b[1],b2=b[2],b3=b[3];
+      out[0]=b0*a00+b1*a10+b2*a20+b3*a30; out[1]=b0*a01+b1*a11+b2*a21+b3*a31;
+      out[2]=b0*a02+b1*a12+b2*a22+b3*a32; out[3]=b0*a03+b1*a13+b2*a23+b3*a33;
+      b0=b[4];b1=b[5];b2=b[6];b3=b[7];
+      out[4]=b0*a00+b1*a10+b2*a20+b3*a30; out[5]=b0*a01+b1*a11+b2*a21+b3*a31;
+      out[6]=b0*a02+b1*a12+b2*a22+b3*a32; out[7]=b0*a03+b1*a13+b2*a23+b3*a33;
+      b0=b[8];b1=b[9];b2=b[10];b3=b[11];
+      out[8]=b0*a00+b1*a10+b2*a20+b3*a30; out[9]=b0*a01+b1*a11+b2*a21+b3*a31;
+      out[10]=b0*a02+b1*a12+b2*a22+b3*a32; out[11]=b0*a03+b1*a13+b2*a23+b3*a33;
+      b0=b[12];b1=b[13];b2=b[14];b3=b[15];
+      out[12]=b0*a00+b1*a10+b2*a20+b3*a30; out[13]=b0*a01+b1*a11+b2*a21+b3*a31;
+      out[14]=b0*a02+b1*a12+b2*a22+b3*a32; out[15]=b0*a03+b1*a13+b2*a23+b3*a33;
+      return out;
+    },
+    fromTRS(out, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+      const cx=Math.cos(rx), sxr=Math.sin(rx);
+      const cy=Math.cos(ry), syr=Math.sin(ry);
+      const cz=Math.cos(rz), szr=Math.sin(rz);
+      // ZYX order
+      out[0] = (cy*cz) * sx;
+      out[1] = (cy*szr) * sx;
+      out[2] = (-syr) * sx;
+      out[3] = 0;
+
+      out[4] = (sxr*syr*cz - cx*szr) * sy;
+      out[5] = (sxr*syr*szr + cx*cz) * sy;
+      out[6] = (sxr*cy) * sy;
+      out[7] = 0;
+
+      out[8] = (cx*syr*cz + sxr*szr) * sz;
+      out[9] = (cx*syr*szr - sxr*cz) * sz;
+      out[10] = (cx*cy) * sz;
+      out[11] = 0;
+
+      out[12] = tx; out[13] = ty; out[14] = tz; out[15] = 1;
+      return out;
+    }
+  };
+
+  /* =========================================================================
+     2. PROCEDURAL WEB AUDIO ENGINE
+     ========================================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.lastShotTime = 0;
+      this.lastCollectTime = 0;
+      this.beatTimer = 0;
+      this.beatStep = 0;
+    }
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    }
+    toggleMute() {
+      this.muted = !this.muted;
+      return !this.muted;
+    }
+    playShot(powerLevel) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastShotTime < 0.055) return;
+      this.lastShotTime = now;
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      const baseFreq = 260 + Math.min(powerLevel * 2, 240);
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 0.055);
+
+      gain.gain.setValueAtTime(0.065, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.065);
+    }
+    playGate(isPositive, multBoost = 1) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const freqs = isPositive ? [440, 554.37, 659.25, 880] : [220, 174.6, 130.8];
+      const pitchShift = isPositive ? Math.min(1 + multBoost * 0.04, 1.5) : 1;
+
+      freqs.forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = isPositive ? 'sine' : 'sawtooth';
+        const t = now + i * 0.032;
+        osc.frequency.setValueAtTime(f * pitchShift, t);
+        gain.gain.setValueAtTime(isPositive ? 0.09 : 0.06, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(t); osc.stop(t + 0.25);
+      });
+    }
+    playCollect() {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastCollectTime < 0.04) return;
+      this.lastCollectTime = now;
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      const f = 920 + Math.random() * 340;
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.08);
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.095);
+    }
+    playExecute(isBoss = false) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = isBoss ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(isBoss ? 150 : 320, now);
+      osc.frequency.exponentialRampToValueAtTime(isBoss ? 32 : 70, now + (isBoss ? 0.45 : 0.12));
+      gain.gain.setValueAtTime(isBoss ? 0.18 : 0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (isBoss ? 0.48 : 0.13));
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + (isBoss ? 0.5 : 0.14));
+    }
+    updatePulse(dt, active) {
+      if (!active || this.muted || !this.ctx) return;
+      this.beatTimer += dt;
+      if (this.beatTimer >= 0.24) {
+        this.beatTimer -= 0.24;
+        const notes = [55, 55, 65.41, 55, 73.42, 55, 65.41, 82.41];
+        const f = notes[this.beatStep % notes.length];
+        this.beatStep++;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now);
+        gain.gain.setValueAtTime(0.045, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.19);
+      }
+    }
+  }
+
+  /* =========================================================================
+     3. WEBGL2 RENDERER & GEOMETRY
+     ========================================================================= */
+  const canvas = document.getElementById('gl');
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
+  if (!gl) {
+    alert('WebGL2를 지원하지 않는 브라우저입니다.');
+    return;
+  }
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(s));
+      throw new Error('Shader compile failed');
+    }
+    return s;
+  }
+  function createProgram(vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error(gl.getProgramInfoLog(p));
+      throw new Error('Program link failed');
+    }
+    return p;
+  }
+
+  // Lit 3D Mesh Shader (with Silhouette Freeze & Rim Lighting)
+  const litVS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNorm;
+  uniform mat4 uVP;
+  uniform mat4 uModel;
+  out vec3 vNorm;
+  out vec3 vWorld;
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorld = wp.xyz;
+    vNorm = mat3(uModel) * aNorm;
+    gl_Position = uVP * wp;
+  }`;
+
+  const litFS = `#version 300 es
+  precision highp float;
+  in vec3 vNorm;
+  in vec3 vWorld;
+  uniform vec4 uColor;
+  uniform vec3 uCamPos;
+  uniform float uEmissive;
+  uniform float uFreeze;
+  out vec4 outColor;
+  void main() {
+    vec3 N = normalize(vNorm);
+    vec3 L = normalize(vec3(0.4, 0.9, 0.5));
+    vec3 V = normalize(uCamPos - vWorld);
+    float diff = max(dot(N, L), 0.0);
+    float rim = pow(1.0 - max(dot(N, V), 0.0), 2.4);
+
+    vec3 base = uColor.rgb * (0.36 + 0.64 * diff) + uColor.rgb * uEmissive;
+    base += vec3(0.45, 0.78, 1.0) * rim * 0.28;
+
+    // Stylized monochrome silhouette freeze on execution
+    if (uFreeze > 0.01) {
+      float edge = smoothstep(0.15, 0.75, rim);
+      vec3 sil = mix(vec3(0.05), vec3(0.98), edge);
+      base = mix(base, sil, uFreeze);
+    }
+
+    // Distance fog
+    float dist = length(uCamPos - vWorld);
+    float fog = clamp((dist - 22.0) / 56.0, 0.0, 1.0);
+    vec3 fogCol = vec3(0.028, 0.035, 0.055);
+    outColor = vec4(mix(base, fogCol, fog), uColor.a);
+  }`;
+
+  // Translucent Gate Holo Shader
+  const gateVS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec2 aUV;
+  uniform mat4 uVP;
+  uniform mat4 uModel;
+  out vec2 vUV;
+  void main() {
+    vUV = aUV;
+    gl_Position = uVP * uModel * vec4(aPos, 1.0);
+  }`;
+
+  const gateFS = `#version 300 es
+  precision highp float;
+  in vec2 vUV;
+  uniform sampler2D uTex;
+  uniform float uTime;
+  uniform vec3 uTint;
+  out vec4 outColor;
+  void main() {
+    vec4 tex = texture(uTex, vUV);
+    float scan = 0.92 + 0.08 * sin(vUV.y * 90.0 - uTime * 7.0);
+    float border = step(vUV.x, 0.03) + step(0.97, vUV.x) + step(vUV.y, 0.04) + step(0.96, vUV.y);
+    vec3 col = mix(tex.rgb * scan, uTint * 1.4, clamp(border, 0.0, 1.0));
+    float alpha = max(tex.a, clamp(border, 0.0, 1.0) * 0.95);
+    outColor = vec4(col, alpha);
+  }`;
+
+  const litProg = createProgram(litVS, litFS);
+  const gateProg = createProgram(gateVS, gateFS);
+
+  const litLoc = {
+    uVP: gl.getUniformLocation(litProg, 'uVP'),
+    uModel: gl.getUniformLocation(litProg, 'uModel'),
+    uColor: gl.getUniformLocation(litProg, 'uColor'),
+    uCamPos: gl.getUniformLocation(litProg, 'uCamPos'),
+    uEmissive: gl.getUniformLocation(litProg, 'uEmissive'),
+    uFreeze: gl.getUniformLocation(litProg, 'uFreeze'),
+  };
+  const gateLoc = {
+    uVP: gl.getUniformLocation(gateProg, 'uVP'),
+    uModel: gl.getUniformLocation(gateProg, 'uModel'),
+    uTex: gl.getUniformLocation(gateProg, 'uTex'),
+    uTime: gl.getUniformLocation(gateProg, 'uTime'),
+    uTint: gl.getUniformLocation(gateProg, 'uTint'),
+  };
+
+  // Unit Cube VAO (pos + norm)
+  function buildCube() {
+    const v = new Float32Array([
+      // Front
+      -0.5,-0.5, 0.5, 0,0,1,  0.5,-0.5, 0.5, 0,0,1,  0.5, 0.5, 0.5, 0,0,1,
+      -0.5,-0.5, 0.5, 0,0,1,  0.5, 0.5, 0.5, 0,0,1, -0.5, 0.5, 0.5, 0,0,1,
+      // Back
+       0.5,-0.5,-0.5, 0,0,-1, -0.5,-0.5,-0.5, 0,0,-1, -0.5, 0.5,-0.5, 0,0,-1,
+       0.5,-0.5,-0.5, 0,0,-1, -0.5, 0.5,-0.5, 0,0,-1,  0.5, 0.5,-0.5, 0,0,-1,
+      // Top
+      -0.5, 0.5, 0.5, 0,1,0,  0.5, 0.5, 0.5, 0,1,0,  0.5, 0.5,-0.5, 0,1,0,
+      -0.5, 0.5, 0.5, 0,1,0,  0.5, 0.5,-0.5, 0,1,0, -0.5, 0.5,-0.5, 0,1,0,
+      // Bottom
+      -0.5,-0.5,-0.5, 0,-1,0,  0.5,-0.5,-0.5, 0,-1,0,  0.5,-0.5, 0.5, 0,-1,0,
+      -0.5,-0.5,-0.5, 0,-1,0,  0.5,-0.5, 0.5, 0,-1,0, -0.5,-0.5, 0.5, 0,-1,0,
+      // Right
+       0.5,-0.5, 0.5, 1,0,0,  0.5,-0.5,-0.5, 1,0,0,  0.5, 0.5,-0.5, 1,0,0,
+       0.5,-0.5, 0.5, 1,0,0,  0.5, 0.5,-0.5, 1,0,0,  0.5, 0.5, 0.5, 1,0,0,
+      // Left
+      -0.5,-0.5,-0.5, -1,0,0, -0.5,-0.5, 0.5, -1,0,0, -0.5, 0.5, 0.5, -1,0,0,
+      -0.5,-0.5,-0.5, -1,0,0, -0.5, 0.5, 0.5, -1,0,0, -0.5, 0.5,-0.5, -1,0,0,
+    ]);
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+    gl.bindVertexArray(null);
+    return { vao, count: 36 };
+  }
+
+  // Unit Quad VAO (pos + uv) for Gates
+  function buildQuad() {
+    const v = new Float32Array([
+      -0.5,-0.5,0, 0,1,   0.5,-0.5,0, 1,1,   0.5, 0.5,0, 1,0,
+      -0.5,-0.5,0, 0,1,   0.5, 0.5,0, 1,0,  -0.5, 0.5,0, 0,0,
+    ]);
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+    gl.bindVertexArray(null);
+    return { vao, count: 6 };
+  }
+
+  const cubeMesh = buildCube();
+  const quadMesh = buildQuad();
+
+  // Dynamic 2D Canvas -> WebGL Texture for Gate Labels
+  function createGateTexture(title, valueText, theme) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 384;
+    const ctx = c.getContext('2d');
+
+    const isGood = theme === 'cyan' || theme === 'gold';
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, 384);
+    if (theme === 'gold') {
+      bgGrad.addColorStop(0, 'rgba(255, 209, 102, 0.36)');
+      bgGrad.addColorStop(1, 'rgba(255, 160, 40, 0.14)');
+    } else if (theme === 'cyan') {
+      bgGrad.addColorStop(0, 'rgba(62, 243, 255, 0.34)');
+      bgGrad.addColorStop(1, 'rgba(30, 110, 255, 0.14)');
+    } else {
+      bgGrad.addColorStop(0, 'rgba(255, 59, 92, 0.38)');
+      bgGrad.addColorStop(1, 'rgba(130, 12, 36, 0.16)');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 512, 384);
+
+    // Subtle geometric header bar
+    ctx.fillStyle = isGood ? 'rgba(255,255,255,0.12)' : 'rgba(255,59,92,0.22)';
+    ctx.fillRect(24, 24, 464, 54);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 34px Pretendard, system-ui, sans-serif';
+    ctx.fillText(title, 256, 54);
+
+    ctx.font = '900 94px Pretendard, system-ui, sans-serif';
+    ctx.fillStyle = theme === 'gold' ? '#ffe08a' : (theme === 'cyan' ? '#9bf8ff' : '#ff9eb0');
+    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 16;
+    ctx.fillText(valueText, 256, 224);
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  /* =========================================================================
+     4. GAMEPLAY STATE & GATE GENERATOR
+     ========================================================================= */
+  const sfx = new SoundEngine();
+  const TRACK_HALF_W = 4.2;
+  const STAGE_LENGTH = 260;
+
+  const uiPower = document.getElementById('uiPower');
+  const uiMult = document.getElementById('uiMult');
+  const uiContracts = document.getElementById('uiContracts');
+  const uiStage = document.getElementById('uiStage');
+  const uiDist = document.getElementById('uiDist');
+  const uiProg = document.getElementById('uiProg');
+  const bossWrap = document.getElementById('bossWrap');
+  const bossFill = document.getElementById('bossFill');
+  const bossHpTxt = document.getElementById('bossHpTxt');
+  const toastFeed = document.getElementById('toastFeed');
+  const overlay = document.getElementById('overlay');
+  const ovBadge = document.getElementById('ovBadge');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovDesc = document.getElementById('ovDesc');
+  const ovStats = document.getElementById('ovStats');
+  const stPower = document.getElementById('stPower');
+  const stContracts = document.getElementById('stContracts');
+  const stKills = document.getElementById('stKills');
+  const btnStart = document.getElementById('btnStart');
+
+  function pushToast(text, cls = '') {
+    const el = document.createElement('div');
+    el.className = 'toast ' + cls;
+    el.textContent = text;
+    toastFeed.appendChild(el);
+    setTimeout(() => el.remove(), 980);
+  }
+
+  const GATE_POOL = [
+    { title: '침묵 배율', val: '×2', theme: 'gold', apply: (s) => { s.mult = Math.min(s.mult * 2, 128); } },
+    { title: '범위 절제', val: '+35', theme: 'cyan', apply: (s) => { s.power += 35; s.spread = Math.min(s.spread + 1, 7); } },
+    { title: '집행관 소집', val: '+18', theme: 'cyan', apply: (s) => { s.power += 18; s.squad = Math.min(s.squad + 4, 28); } },
+    { title: '연사 가속', val: '×1.6', theme: 'gold', apply: (s) => { s.fireRate = Math.min(s.fireRate * 1.6, 18); } },
+    { title: '관통 심판', val: '+45', theme: 'cyan', apply: (s) => { s.power += 45; s.pierce = Math.min(s.pierce + 1, 4); } },
+    { title: '화력 증폭', val: '×1.5', theme: 'gold', apply: (s) => { s.power = Math.round(s.power * 1.5); } },
+    { title: '계약서 폭풍', val: '+28', theme: 'cyan', apply: (s) => { s.power += 28; s.contracts += 15; } },
+    { title: '감사 패널티', val: '-20', theme: 'red', apply: (s) => { s.power = Math.max(6, s.power - 20); } },
+    { title: '배율 감쇄', val: '÷2', theme: 'red', apply: (s) => { s.mult = Math.max(1, s.mult * 0.5); } },
+  ];
+
+  const state = {
+    mode: 'title', // title | playing | victory | gameover
+    stage: 1,
+    time: 0,
+    dist: 0,
+    speed: 14.5,
+    playerX: 0,
+    targetX: 0,
+    power: 14,
+    mult: 1,
+    squad: 3,
+    spread: 1,
+    pierce: 1,
+    fireRate: 5.5,
+    fireAcc: 0,
+    contracts: 0,
+    kills: 0,
+    shake: 0,
+    gates: [],
+    enemies: [],
+    bullets: [],
+    papers: [],
+    boss: null,
+    nextGateZ: -26,
+    nextWaveZ: -16,
+  };
+
+  function cleanupGates() {
+    for (const g of state.gates) {
+      if (g.leftTex) gl.deleteTexture(g.leftTex);
+      if (g.rightTex) gl.deleteTexture(g.rightTex);
+    }
+    state.gates = [];
+  }
+
+  function spawnGatePair(z) {
+    // Pick two distinct options; ensure at least one is positive
+    const goodPool = GATE_POOL.filter(g => g.theme !== 'red');
+    const a = goodPool[Math.floor(Math.random() * goodPool.length)];
+    let b = GATE_POOL[Math.floor(Math.random() * GATE_POOL.length)];
+    if (b === a) b = goodPool[(goodPool.indexOf(a) + 1) % goodPool.length];
+    const swap = Math.random() < 0.5;
+    const left = swap ? b : a;
+    const right = swap ? a : b;
+
+    state.gates.push({
+      z,
+      passed: false,
+      left, right,
+      leftTex: createGateTexture(left.title, left.val, left.theme),
+      rightTex: createGateTexture(right.title, right.val, right.theme),
+    });
+  }
+
+  function spawnEnemyWave(z) {
+    const count = 4 + Math.min(state.stage * 2, 8);
+    const baseHp = (18 + state.stage * 14) * (1 + state.dist / 120);
+    for (let i = 0; i < count; i++) {
+      const col = (i % 4) - 1.5;
+      const row = Math.floor(i / 4);
+      const armored = Math.random() < 0.22;
+      state.enemies.push({
+        x: col * 1.85 + (Math.random() - 0.5) * 0.45,
+        z: z - row * 2.1,
+        hp: armored ? baseHp * 2.4 : baseHp,
+        maxHp: armored ? baseHp * 2.4 : baseHp,
+        scale: armored ? 1.15 : 0.78,
+        armored,
+        frozen: 0, // > 0 means silhouette-frozen before vanishing
+        dead: false,
+      });
+    }
+  }
+
+  function spawnBoss() {
+    const hp = 1600 * Math.pow(1.65, state.stage - 1);
+    state.boss = {
+      x: 0,
+      z: -34,
+      hp,
+      maxHp: hp,
+      frozen: 0,
+      dead: false,
+    };
+    bossWrap.classList.add('active');
+    pushToast('최종 감사관 출현 // 처형 개시', 'bad');
+  }
+
+  function spawnContracts(x, y, z, count) {
+    for (let i = 0; i < count; i++) {
+      state.papers.push({
+        x, y, z,
+        vx: (Math.random() - 0.5) * 6.5,
+        vy: 3.2 + Math.random() * 3.5,
+        vz: (Math.random() - 0.5) * 4.0,
+        rot: Math.random() * 6.28,
+        age: 0,
+        gold: Math.random() < 0.35,
+      });
+    }
+  }
+
+  function resetGame(nextStage = false) {
+    cleanupGates();
+    if (!nextStage) state.stage = 1;
+    state.dist = 0;
+    state.playerX = 0;
+    state.targetX = 0;
+    state.power = 14 + (state.stage - 1) * 8;
+    state.mult = 1;
+    state.squad = 3;
+    state.spread = 1;
+    state.pierce = 1;
+    state.fireRate = 5.5;
+    state.fireAcc = 0;
+    state.contracts = 0;
+    state.kills = 0;
+    state.shake = 0;
+    state.enemies = [];
+    state.bullets = [];
+    state.papers = [];
+    state.boss = null;
+    state.nextGateZ = -26;
+    state.nextWaveZ = -18;
+    bossWrap.classList.remove('active');
+
+    for (let i = 0; i < 4; i++) {
+      spawnGatePair(state.nextGateZ);
+      state.nextGateZ -= 32;
+    }
+    spawnEnemyWave(-18);
+    spawnEnemyWave(-38);
+
+    state.mode = 'playing';
+    overlay.classList.add('hidden');
+    updateHUD();
+  }
+
+  function showEndScreen(victory) {
+    state.mode = victory ? 'victory' : 'gameover';
+    bossWrap.classList.remove('active');
+    ovBadge.textContent = victory ? `SECTOR 0${state.stage} CLEARED` : 'CONTRACT TERMINATED';
+    ovTitle.textContent = victory ? '집행 완료' : '집행 실패';
+    ovDesc.innerHTML = victory
+      ? '최종 감사관을 침묵시키고 모든 계약서를 회수했습니다.<br/>다음 섹터로 진입해 더 높은 배율에 도전하세요.'
+      : '적 모놀리스에 의해 분대가 돌파당했습니다.<br/>게이트 조합을 최적화해 다시 집행하세요.';
+    ovStats.style.display = 'grid';
+    stPower.textContent = Math.round(state.power * state.mult).toLocaleString();
+    stContracts.textContent = state.contracts.toLocaleString();
+    stKills.textContent = state.kills.toLocaleString();
+    btnStart.textContent = victory ? `SECTOR 0${state.stage + 1} 진입` : '다시 집행 (RETRY)';
+    overlay.classList.remove('hidden');
+  }
+
+  function updateHUD() {
+    uiPower.textContent = Math.round(state.power * state.mult).toLocaleString();
+    uiMult.textContent = '×' + state.mult.toFixed(1);
+    uiContracts.textContent = state.contracts.toLocaleString();
+    uiStage.textContent = `SECTOR 0${state.stage}`;
+    const pct = Math.min(100, Math.round((state.dist / STAGE_LENGTH) * 100));
+    uiDist.textContent = pct + '%';
+    uiProg.style.width = pct + '%';
+  }
+
+  /* =========================================================================
+     5. INPUT HANDLING (Drag / Touch / Keyboard)
+     ========================================================================= */
+  let dragging = false;
+  let lastPointerX = 0;
+  const keys = { left: false, right: false };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    lastPointerX = e.clientX;
+    sfx.init();
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging || state.mode !== 'playing') return;
+    const dx = e.clientX - lastPointerX;
+    lastPointerX = e.clientX;
+    state.targetX = Math.max(-TRACK_HALF_W + 0.65, Math.min(TRACK_HALF_W - 0.65, state.targetX + dx * 0.022));
+  });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  });
+
+  btnStart.addEventListener('click', () => {
+    sfx.init();
+    if (state.mode === 'victory') {
+      state.stage++;
+      resetGame(true);
+    } else {
+      resetGame(false);
+    }
+  });
+  document.getElementById('btnRestart').addEventListener('click', () => {
+    sfx.init();
+    resetGame(false);
+  });
+  document.getElementById('btnMute').addEventListener('click', (e) => {
+    sfx.init();
+    const on = sfx.toggleMute();
+    e.target.textContent = on ? 'SFX ON' : 'SFX OFF';
+  });
+
+  /* =========================================================================
+     6. UPDATE LOOP
+     ========================================================================= */
+  function update(dt) {
+    state.time += dt;
+    if (state.mode !== 'playing') return;
+
+    sfx.updatePulse(dt, true);
+
+    // Keyboard steering
+    if (keys.left) state.targetX -= 11.5 * dt;
+    if (keys.right) state.targetX += 11.5 * dt;
+    state.targetX = Math.max(-TRACK_HALF_W + 0.65, Math.min(TRACK_HALF_W - 0.65, state.targetX));
+    state.playerX += (state.targetX - state.playerX) * Math.min(1, dt * 16);
+
+    const advance = state.boss ? 0 : state.speed * dt;
+    state.dist += advance;
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 3.5);
+
+    // Spawn Boss at end of stage
+    if (!state.boss && state.dist >= STAGE_LENGTH) {
+      spawnBoss();
+    }
+
+    // Auto-fire projectiles
+    state.fireAcc += dt * state.fireRate;
+    if (state.fireAcc >= 1) {
+      state.fireAcc -= 1;
+      const dmg = (state.power * state.mult) / Math.max(1, state.spread * 0.65);
+      const count = state.spread;
+      for (let i = 0; i < count; i++) {
+        const offset = (i - (count - 1) * 0.5) * 0.42;
+        state.bullets.push({
+          x: state.playerX + offset,
+          z: -1.1,
+          vz: -46,
+          dmg,
+          pierce: state.pierce,
+          gold: state.mult >= 4,
+        });
+      }
+      sfx.playShot(state.power * state.mult);
+    }
+
+    // Update Gates
+    for (let i = state.gates.length - 1; i >= 0; i--) {
+      const g = state.gates[i];
+      g.z += advance;
+      if (!g.passed && g.z >= -0.4) {
+        g.passed = true;
+        const chosen = state.playerX < 0 ? g.left : g.right;
+        chosen.apply(state);
+        const good = chosen.theme !== 'red';
+        sfx.playGate(good, state.mult);
+        state.shake = good ? 0.18 : 0.35;
+        pushToast(`${chosen.title} ${chosen.val}`, chosen.theme === 'red' ? 'bad' : (chosen.theme === 'gold' ? 'gold' : ''));
+        updateHUD();
+      }
+      if (g.z > 8) {
+        if (g.leftTex) gl.deleteTexture(g.leftTex);
+        if (g.rightTex) gl.deleteTexture(g.rightTex);
+        state.gates.splice(i, 1);
+      }
+    }
+    if (!state.boss && state.dist < STAGE_LENGTH - 36) {
+      const farthest = state.gates.reduce((min, g) => Math.min(min, g.z), 0);
+      if (farthest > -88) {
+        spawnGatePair(farthest - 32);
+      }
+    }
+
+    // Spawn enemy waves
+    if (!state.boss && state.dist < STAGE_LENGTH - 18) {
+      state.nextWaveZ += advance;
+      if (state.nextWaveZ >= 0) {
+        state.nextWaveZ -= 17;
+        spawnEnemyWave(-54);
+      }
+    }
+
+    // Update Bullets
+    for (let i = state.bullets.length - 1; i >= 0; i--) {
+      const b = state.bullets[i];
+      b.z += b.vz * dt;
+      let hit = false;
+
+      // Check Boss
+      if (state.boss && !state.boss.dead && state.boss.frozen <= 0) {
+        if (Math.abs(b.z - state.boss.z) < 2.2 && Math.abs(b.x - state.boss.x) < 2.8) {
+          state.boss.hp -= b.dmg;
+          b.pierce--;
+          if (state.boss.hp <= 0) {
+            state.boss.hp = 0;
+            state.boss.frozen = 0.55;
+            state.shake = 0.65;
+            sfx.playExecute(true);
+            spawnContracts(state.boss.x, 2.2, state.boss.z, 26);
+          }
+          if (b.pierce <= 0) hit = true;
+        }
+      }
+
+      // Check Enemies
+      if (!hit) {
+        for (let j = 0; j < state.enemies.length; j++) {
+          const e = state.enemies[j];
+          if (e.dead || e.frozen > 0) continue;
+          if (Math.abs(b.z - e.z) < 1.1 && Math.abs(b.x - e.x) < e.scale + 0.35) {
+            e.hp -= b.dmg;
+            b.pierce--;
+            if (e.hp <= 0) {
+              e.frozen = 0.22; // Silhouette freeze!
+              state.kills++;
+              sfx.playExecute(false);
+              spawnContracts(e.x, 1.0, e.z, e.armored ? 4 : 2);
+            }
+            if (b.pierce <= 0) { hit = true; break; }
+          }
+        }
+      }
+
+      if (hit || b.z < -72) state.bullets.splice(i, 1);
+    }
+
+    // Update Enemies
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      if (e.frozen > 0) {
+        e.frozen -= dt;
+        if (e.frozen <= 0) {
+          e.dead = true;
+          state.enemies.splice(i, 1);
+        }
+        continue;
+      }
+      e.z += (advance + 2.8 * dt);
+      if (e.z > -0.6 && e.z < 1.4 && Math.abs(e.x - state.playerX) < 1.25) {
+        // Player takes hit
+        state.power = Math.max(0, state.power - (e.armored ? 18 : 10));
+        state.shake = 0.45;
+        e.frozen = 0.12;
+        if (state.power <= 0) {
+          showEndScreen(false);
+          return;
+        }
+      }
+      if (e.z > 8) state.enemies.splice(i, 1);
+    }
+
+    // Update Boss
+    if (state.boss) {
+      const b = state.boss;
+      if (b.frozen > 0) {
+        b.frozen -= dt;
+        if (b.frozen <= 0) {
+          b.dead = true;
+          showEndScreen(true);
+          return;
+        }
+      } else {
+        b.z += 3.2 * dt;
+        b.x = Math.sin(state.time * 1.4) * 2.1;
+        const ratio = Math.max(0, b.hp / b.maxHp);
+        bossFill.style.width = (ratio * 100).toFixed(1) + '%';
+        bossHpTxt.textContent = Math.ceil(ratio * 100) + '%';
+        if (b.z >= -1.8) {
+          showEndScreen(false);
+          return;
+        }
+      }
+    }
+
+    // Update Floating Contract Papers (Magnetic Collection)
+    for (let i = state.papers.length - 1; i >= 0; i--) {
+      const p = state.papers[i];
+      p.age += dt;
+      p.rot += dt * 7.5;
+      if (p.age < 0.22) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        p.vy -= 9.8 * dt;
+      } else {
+        // Homing curve toward player
+        const dx = state.playerX - p.x;
+        const dy = 1.0 - p.y;
+        const dz = 0.0 - p.z;
+        const pull = Math.min(1, dt * 11);
+        p.x += dx * pull;
+        p.y += dy * pull;
+        p.z += dz * pull;
+        if (Math.hypot(dx, dy, dz) < 0.85 || p.age > 1.3) {
+          state.contracts += p.gold ? 3 : 1;
+          sfx.playCollect();
+          state.papers.splice(i, 1);
+        }
+      }
+    }
+
+    updateHUD();
+  }
+
+  /* =========================================================================
+     7. RENDER LOOP (WebGL2)
+     ========================================================================= */
+  const proj = Mat4.create();
+  const view = Mat4.create();
+  const vp = Mat4.create();
+  const model = Mat4.create();
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(window.innerWidth * dpr);
+    const h = Math.floor(window.innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    }
+  }
+
+  function drawCube(tx, ty, tz, rx, ry, rz, sx, sy, sz, color, emissive = 0, freeze = 0) {
+    Mat4.fromTRS(model, tx, ty, tz, rx, ry, rz, sx, sy, sz);
+    gl.uniformMatrix4fv(litLoc.uModel, false, model);
+    gl.uniform4fv(litLoc.uColor, color);
+    gl.uniform1f(litLoc.uEmissive, emissive);
+    gl.uniform1f(litLoc.uFreeze, freeze);
+    gl.drawArrays(gl.TRIANGLES, 0, cubeMesh.count);
+  }
+
+  function render() {
+    resize();
+    gl.clearColor(0.028, 0.035, 0.055, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    Mat4.perspective(proj, 52 * Math.PI / 180, aspect, 0.2, 120);
+
+    const sx = (Math.random() - 0.5) * state.shake * 0.45;
+    const sy = (Math.random() - 0.5) * state.shake * 0.45;
+    const camPos = [state.playerX * 0.35 + sx, 6.8 + sy, 10.2];
+    Mat4.lookAt(view, camPos, [state.playerX * 0.25, 1.2, -16], [0, 1, 0]);
+    Mat4.multiply(vp, proj, view);
+
+    // --- PASS 1: OPAQUE 3D MESHES ---
+    gl.useProgram(litProg);
+    gl.bindVertexArray(cubeMesh.vao);
+    gl.uniformMatrix4fv(litLoc.uVP, false, vp);
+    gl.uniform3fv(litLoc.uCamPos, camPos);
+    gl.disable(gl.BLEND);
+
+    // Track Bridge
+    drawCube(0, -0.35, -34, 0, 0, 0, TRACK_HALF_W * 2 + 0.6, 0.7, 96, [0.09, 0.11, 0.16, 1], 0);
+    // Center divider & glowing rails
+    drawCube(0, 0.02, -34, 0, 0, 0, 0.08, 0.04, 96, [0.24, 0.95, 1.0, 1], 0.45);
+    drawCube(-TRACK_HALF_W - 0.25, 0.18, -34, 0, 0, 0, 0.16, 0.36, 96, [0.16, 0.2, 0.3, 1], 0.1);
+    drawCube( TRACK_HALF_W + 0.25, 0.18, -34, 0, 0, 0, 0.16, 0.36, 96, [0.16, 0.2, 0.3, 1], 0.1);
+
+    // Scrolling speed ribs
+    const ribOffset = (state.dist % 6);
+    for (let z = -76; z <= 6; z += 6) {
+      const rz = z + ribOffset;
+      drawCube(0, 0.01, rz, 0, 0, 0, TRACK_HALF_W * 2, 0.02, 0.14, [0.18, 0.24, 0.36, 1], 0.15);
+      // Side monolith pillars
+      drawCube(-TRACK_HALF_W - 2.4, 2.5, rz, 0, 0, 0, 0.6, 5.5, 0.6, [0.07, 0.09, 0.14, 1], 0);
+      drawCube( TRACK_HALF_W + 2.4, 2.5, rz, 0, 0, 0, 0.6, 5.5, 0.6, [0.07, 0.09, 0.14, 1], 0);
+    }
+
+    // Player Executor Squad
+    const visSquad = Math.min(state.squad, 18);
+    for (let i = 0; i < visSquad; i++) {
+      const ring = i === 0 ? 0 : Math.ceil(i / 6);
+      const ang = (i * 2.39996);
+      const r = ring * 0.48;
+      const px = state.playerX + Math.cos(ang) * r;
+      const pz = Math.sin(ang) * r * 0.7;
+      const bob = Math.sin(state.time * 12 + i) * 0.08;
+      // Sleek monochrome coat body + cyan visor
+      drawCube(px, 0.65 + bob, pz, 0, 0, 0, 0.42, 1.1, 0.36, [0.92, 0.94, 0.98, 1], 0.12);
+      drawCube(px, 1.32 + bob, pz, 0, 0, 0, 0.32, 0.28, 0.32, [0.08, 0.1, 0.14, 1], 0);
+      drawCube(px, 1.34 + bob, pz - 0.16, 0, 0, 0, 0.26, 0.08, 0.05, [0.24, 0.95, 1.0, 1], 0.85);
+    }
+
+    // Enemies
+    for (const e of state.enemies) {
+      const f = e.frozen > 0 ? 1.0 : 0.0;
+      const col = e.armored ? [0.16, 0.14, 0.22, 1] : [0.09, 0.1, 0.13, 1];
+      const bob = e.frozen > 0 ? 0 : Math.sin(state.time * 6 + e.x) * 0.08;
+      drawCube(e.x, e.scale * 0.9 + bob, e.z, 0, state.time * 0.6, 0, e.scale, e.scale * 1.8, e.scale, col, 0.05, f);
+      // Crimson core slit
+      if (f === 0) {
+        drawCube(e.x, e.scale * 1.15 + bob, e.z + e.scale * 0.52, 0, 0, 0, e.scale * 0.55, 0.14, 0.08, [1.0, 0.23, 0.36, 1], 0.9, 0);
+      }
+    }
+
+    // Boss (Final Auditor)
+    if (state.boss) {
+      const b = state.boss;
+      const f = b.frozen > 0 ? 1.0 : 0.0;
+      drawCube(b.x, 2.6, b.z, 0, state.time * 0.4, 0, 3.2, 4.8, 2.4, [0.1, 0.09, 0.14, 1], 0.08, f);
+      drawCube(b.x, 3.2, b.z + 1.25, 0, 0, state.time * 1.2, 1.6, 1.6, 0.2, [1.0, 0.22, 0.36, 1], 0.9, f);
+    }
+
+    // Projectiles (Sleek Ink/Cyan/Gold Slashes)
+    for (const b of state.bullets) {
+      const col = b.gold ? [1.0, 0.82, 0.4, 1] : [0.3, 0.96, 1.0, 1];
+      drawCube(b.x, 0.95, b.z, 0, 0, 0, 0.14, 0.1, 1.35, col, 0.95);
+    }
+
+    // Floating Contract Sheets (White & Gold Papers)
+    for (const p of state.papers) {
+      const col = p.gold ? [1.0, 0.85, 0.42, 1] : [0.97, 0.98, 1.0, 1];
+      drawCube(p.x, p.y, p.z, p.rot, p.rot * 0.7, p.rot * 0.4, 0.38, 0.03, 0.52, col, 0.65);
+    }
+
+    // --- PASS 2: TRANSLUCENT GATES ---
+    gl.useProgram(gateProg);
+    gl.bindVertexArray(quadMesh.vao);
+    gl.uniformMatrix4fv(gateLoc.uVP, false, vp);
+    gl.uniform1f(gateLoc.uTime, state.time);
+    gl.uniform1i(gateLoc.uTex, 0);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+
+    // Sort gates back-to-front
+    const sorted = [...state.gates].sort((a, b) => a.z - b.z);
+    for (const g of sorted) {
+      const tint = (t) => t === 'gold' ? [1.0, 0.82, 0.4] : (t === 'cyan' ? [0.24, 0.95, 1.0] : [1.0, 0.23, 0.36]);
+
+      // Left Gate
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, g.leftTex);
+      gl.uniform3fv(gateLoc.uTint, tint(g.left.theme));
+      Mat4.fromTRS(model, -TRACK_HALF_W * 0.5, 1.55, g.z, 0, 0, 0, TRACK_HALF_W - 0.16, 3.0, 1);
+      gl.uniformMatrix4fv(gateLoc.uModel, false, model);
+      gl.drawArrays(gl.TRIANGLES, 0, quadMesh.count);
+
+      // Right Gate
+      gl.bindTexture(gl.TEXTURE_2D, g.rightTex);
+      gl.uniform3fv(gateLoc.uTint, tint(g.right.theme));
+      Mat4.fromTRS(model, TRACK_HALF_W * 0.5, 1.55, g.z, 0, 0, 0, TRACK_HALF_W - 0.16, 3.0, 1);
+      gl.uniformMatrix4fv(gateLoc.uModel, false, model);
+      gl.drawArrays(gl.TRIANGLES, 0, quadMesh.count);
+    }
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  /* =========================================================================
+     8. MAIN RAF LOOP
+     ========================================================================= */
+  let lastTs = performance.now();
+  function frame(ts) {
+    const dt = Math.min((ts - lastTs) / 1000, 0.05);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 })();
 </script>
 </body>
