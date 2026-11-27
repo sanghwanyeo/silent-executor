@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>SILENT EXECUTOR // 침묵의 집행자</title>
+<style>
+  :root {
+    --bg: #07080c;
+    --ink: #f4f6fb;
+    --muted: #8b93a7;
+    --cyan: #3ef3ff;
+    --gold: #ffd166;
+    --crimson: #ff3b5c;
+    --panel: rgba(11, 14, 22, 0.78);
+    --border: rgba(255, 255, 255, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    touch-action: none;
+  }
+  canvas#gl {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  .hud {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px 18px;
+  }
+  .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .stat-cluster { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    padding: 7px 12px; border-radius: 8px;
+    display: flex; flex-direction: column; min-width: 88px;
+  }
+  .pill .lbl { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
+  .pill .val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .val.cyan { color: var(--cyan); }
+  .val.gold { color: var(--gold); }
+  .val.crimson { color: var(--crimson); }
+  .progress-wrap {
+    flex: 1; max-width: 340px; min-width: 140px;
+    background: var(--panel); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px;
+  }
+  .progress-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .progress-bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--gold)); transition: width 0.1s linear; }
+  .hud-actions { display: flex; gap: 8px; pointer-events: auto; }
+  .icon-btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--ink);
+    padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700;
+  }
+  .boss-bar-wrap {
+    position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+    width: min(440px, 86vw); background: var(--panel); border: 1px solid rgba(255,59,92,0.45);
+    padding: 8px 12px; border-radius: 8px; display: none; pointer-events: none;
+  }
+  .boss-bar-wrap.active { display: block; }
+  .boss-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--crimson); letter-spacing: 0.06em; margin-bottom: 5px; }
+  .boss-bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+  .boss-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--crimson), #ff8fa3); }
+  .toast-feed { position: fixed; top: 136px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  .toast { background: rgba(10,14,22,0.85); border: 1px solid var(--cyan); color: var(--ink); padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 800; animation: toastPop 0.95s ease forwards; white-space: nowrap; }
+  .toast.bad { border-color: var(--crimson); color: #ff9eb0; }
+  .toast.gold { border-color: var(--gold); color: var(--gold); }
+  @keyframes toastPop {
+    0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+    18% { opacity: 1; transform: translateY(0) scale(1.03); }
+    80% { opacity: 1; transform: translateY(-8px) scale(1); }
+    100% { opacity: 0; transform: translateY(-20px) scale(0.96); }
+  }
+  .hud-bottom { display: flex; justify-content: center; align-items: center; font-size: 12px; color: rgba(255,255,255,0.52); letter-spacing: 0.04em; }
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 40%, rgba(14,20,34,0.72), rgba(5,6,10,0.92));
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity 0.25s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .card { width: min(460px,90vw); background: rgba(12,15,24,0.92); border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 28px 26px; box-shadow: 0 24px 64px rgba(0,0,0,0.65); text-align: center; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: var(--cyan); border: 1px solid rgba(62,243,255,0.35); padding: 4px 10px; border-radius: 99px; margin-bottom: 12px; }
+  .card h1 { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .card p { font-size: 14px; line-height: 1.6; color: var(--muted); margin-bottom: 20px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 22px; }
+  .sum-box { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px 6px; }
+  .sum-box .k { font-size: 11px; color: var(--muted); }
+  .sum-box .v { font-size: 18px; font-weight: 800; margin-top: 4px; }
+  .primary-btn { width: 100%; padding: 14px 18px; border: none; border-radius: 10px; background: linear-gradient(135deg,var(--cyan),#6b7cff); color: #050810; font-size: 15px; font-weight: 900; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="hud">
+  <div class="hud-top">
+    <div class="stat-cluster">
+      <div class="pill"><span class="lbl">집행 화력</span><span class="val cyan" id="uiPower">12</span></div>
+      <div class="pill"><span class="lbl">침묵 배율</span><span class="val gold" id="uiMult">×1.0</span></div>
+      <div class="pill"><span class="lbl">수거 계약서</span><span class="val" id="uiContracts">0</span></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-head"><span id="uiStage">SECTOR 01</span><span id="uiDist">0%</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="uiProg"></div></div>
+    </div>
+    <div class="hud-actions"><button class="icon-btn" id="btnMute">SFX ON</button><button class="icon-btn" id="btnRestart">재시작</button></div>
+  </div>
+  <div class="hud-bottom">좌우 드래그 또는 A / D · ← / → 로 게이트를 선택 통과하세요</div>
+</div>
+<div class="boss-bar-wrap" id="bossWrap"><div class="boss-head"><span>최종 감사관 // FINAL AUDITOR</span><span id="bossHpTxt">100%</span></div><div class="boss-bar"><div class="boss-fill" id="bossFill"></div></div></div>
+<div class="toast-feed" id="toastFeed"></div>
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="badge" id="ovBadge">WEBGL2 · PROCEDURAL AUDIO</div>
+    <h1 id="ovTitle">침묵의 집행자</h1>
+    <p id="ovDesc">반투명 연산 게이트를 좌우로 돌파해 화력을 증폭하세요.<br/>적들은 흑백 실루엣으로 경직되어 소멸합니다.</p>
+    <div class="summary-grid" id="ovStats" style="display:none;">
+      <div class="sum-box"><div class="k">최종 화력</div><div class="v" id="stPower">0</div></div>
+      <div class="sum-box"><div class="k">수거 계약서</div><div class="v" id="stContracts">0</div></div>
+      <div class="sum-box"><div class="k">처형 수</div><div class="v" id="stKills">0</div></div>
+    </div>
+    <button class="primary-btn" id="btnStart">집행 개시 (START)</button>
+  </div>
+</div>
+<script>
+(() => {
+'use strict';
+const canvas=document.getElementById('gl');
+const ctx=canvas.getContext('2d');
+const ui={power:document.getElementById('uiPower'),mult:document.getElementById('uiMult'),contracts:document.getElementById('uiContracts'),stage:document.getElementById('uiStage'),dist:document.getElementById('uiDist'),prog:document.getElementById('uiProg'),bossWrap:document.getElementById('bossWrap'),bossFill:document.getElementById('bossFill'),bossTxt:document.getElementById('bossHpTxt'),toast:document.getElementById('toastFeed'),overlay:document.getElementById('overlay'),title:document.getElementById('ovTitle'),desc:document.getElementById('ovDesc'),badge:document.getElementById('ovBadge'),stats:document.getElementById('ovStats'),sp:document.getElementById('stPower'),sc:document.getElementById('stContracts'),sk:document.getElementById('stKills'),start:document.getElementById('btnStart')};
+const state={mode:'title',time:0,dist:0,speed:150,power:12,mult:1,contracts:0,kills:0,x:0,targetX:0,gates:[],bullets:[],enemies:[],papers:[],boss:null,stage:1,fire:0};
+let audio=null,muted=false;
+function tone(freq,duration,type='sine',gain=.04){if(muted)return;if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}
+function toast(text,bad=false,gold=false){const e=document.createElement('div');e.className='toast'+(bad?' bad':'')+(gold?' gold':'');e.textContent=text;ui.toast.appendChild(e);setTimeout(()=>e.remove(),950)}
+function resize(){canvas.width=innerWidth*Math.min(devicePixelRatio||1,2);canvas.height=innerHeight*Math.min(devicePixelRatio||1,2)}
+addEventListener('resize',resize);resize();
+const gateOptions=[
+ {title:'침묵 배율',val:'×2',good:true,apply:s=>s.mult=Math.min(s.mult*2,128)},
+ {title:'집행 화력',val:'+35',good:true,apply:s=>s.power+=35},
+ {title:'화력 증폭',val:'×1.5',good:true,apply:s=>s.power=Math.round(s.power*1.5)},
+ {title:'연사 가속',val:'×1.6',good:true,apply:s=>s.fire=Math.min(s.fire*1.6,18)},
+ {title:'감사 패널티',val:'-20',good:false,apply:s=>s.power=Math.max(6,s.power-20)},
+ {title:'배율 감쇄',val:'÷2',good:false,apply:s=>s.mult=Math.max(1,s.mult*.5)}
+];
+function spawnGate(y){let a,b;a=gateOptions[Math.floor(Math.random()*gateOptions.length)];do{b=gateOptions[Math.floor(Math.random()*gateOptions.length)]}while(a===b);if(Math.random()<.5)[a,b]=[b,a];state.gates.push({y,left:a,right:b,passed:false})}
+function spawnEnemy(y){for(let i=-2;i<=2;i++)if(Math.random()<.82)state.enemies.push({x:i*72,y:y-Math.random()*120,hp:25+state.stage*18,max:25+state.stage*18,frozen:0,dead:false})}
+function reset(){state.mode='playing';state.time=0;state.dist=0;state.power=12+(state.stage-1)*8;state.mult=1;state.contracts=0;state.kills=0;state.x=0;state.targetX=0;state.gates=[];state.bullets=[];state.enemies=[];state.papers=[];state.boss=null;state.fire=5.5;for(let i=0;i<5;i++)spawnGate(-i*260-260);for(let i=0;i<4;i++)spawnEnemy(-i*360-220);ui.overlay.classList.add('hidden');ui.bossWrap.classList.remove('active');updateHUD()}
+function updateHUD(){ui.power.textContent=Math.round(state.power*state.mult);ui.mult.textContent='×'+state.mult.toFixed(1);ui.contracts.textContent=state.contracts;ui.stage.textContent='SECTOR '+String(state.stage).padStart(2,'0');let pct=Math.min(100,Math.round(state.dist/2600*100));ui.dist.textContent=pct+'%';ui.prog.style.width=pct+'%'}
+function end(victory){state.mode=victory?'victory':'gameover';ui.badge.textContent=victory?'SECTOR '+String(state.stage).padStart(2,'0')+' CLEARED':'CONTRACT TERMINATED';ui.title.textContent=victory?'집행 완료':'집행 실패';ui.desc.innerHTML=victory?'최종 감사관을 침묵시키고 모든 계약서를 회수했습니다.<br/>다음 섹터로 진입하세요.':'적 모놀리스에 의해 분대가 돌파당했습니다.<br/>게이트 조합을 최적화해 다시 집행하세요.';ui.stats.style.display='grid';ui.sp.textContent=Math.round(state.power*state.mult);ui.sc.textContent=state.contracts;ui.sk.textContent=state.kills;ui.start.textContent=victory?'SECTOR '+String(state.stage+1).padStart(2,'0')+' 진입':'다시 집행 (RETRY)';ui.overlay.classList.remove('hidden');ui.bossWrap.classList.remove('active')}
+ui.start.onclick=()=>{if(state.mode==='victory'){state.stage++;reset()}else reset()};document.getElementById('btnRestart').onclick=reset;document.getElementById('btnMute').onclick=e=>{muted=!muted;e.target.textContent=muted?'SFX OFF':'SFX ON'};
+let dragging=false,lastX=0;canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;if(!audio&&window.AudioContext)audio=new AudioContext()});addEventListener('pointermove',e=>{if(dragging&&state.mode==='playing')state.targetX=Math.max(-260,Math.min(260,state.targetX+(e.clientX-lastX)*.8)),lastX=e.clientX});addEventListener('pointerup',()=>dragging=false);addEventListener('keydown',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')state.targetX-=35;if(e.code==='ArrowRight'||e.code==='KeyD')state.targetX+=35;state.targetX=Math.max(-260,Math.min(260,state.targetX))});
+let last=performance.now(),shoot=0;
+function update(dt){if(state.mode!=='playing')return;state.time+=dt;state.targetX=Math.max(-260,Math.min(260,state.targetX));state.x+=(state.targetX-state.x)*Math.min(1,dt*12);if(!state.boss){state.dist+=state.speed*dt;for(const g of state.gates){g.y+=state.speed*dt;if(!g.passed&&g.y>innerHeight*.72){g.passed=true;const option=state.x<0?g.left:g.right;option.apply(state);toast(option.title+' '+option.val,!option.good,option.good&&option.val.includes('×'));tone(option.good?440:150,.18,option.good?'sine':'sawtooth')}}while(state.gates.length&&state.gates[0].y>innerHeight+200)state.gates.shift();if(!state.gates.length||state.gates[state.gates.length-1].y>innerHeight*.2)spawnGate(-300);for(const e of state.enemies)e.y+=state.speed*.15*dt;if(state.dist>=2600&&(!state.boss)){state.boss={x:0,y:-100,hp:1600*state.stage,max:1600*state.stage};ui.bossWrap.classList.add('active')}}else{state.boss.y+=90*dt;state.boss.x=Math.sin(state.time*1.4)*140;let p=Math.max(0,state.boss.hp/state.boss.max);ui.bossFill.style.width=p*100+'%';ui.bossTxt.textContent=Math.ceil(p*100)+'%';if(state.boss.y>innerHeight*.65)end(false)}shoot-=dt;if(shoot<=0){shoot=1/state.fire*1.25;const dmg=state.power*state.mult;state.bullets.push({x:state.x,y:innerHeight*.78,v:Math.min(-900,-600-dmg*.1),dmg});tone(180+Math.min(state.power*2,500),.04,'triangle',.025)}for(let i=state.bullets.length-1;i>=0;i--){const b=state.bullets[i];b.y+=b.v*dt;if(state.boss&&Math.abs(b.x-state.boss.x)<190&&Math.abs(b.y-state.boss.y)<120){state.boss.hp-=b.dmg;state.bullets.splice(i,1);tone(95,.08,'sawtooth',.04);if(state.boss.hp<=0){state.contracts+=25;state.kills++;end(true)}continue}for(let j=state.enemies.length-1;j>=0;j--){const e=state.enemies[j];if(e.dead||e.frozen)continue;if(Math.abs(b.x-e.x-innerWidth/2)<38&&Math.abs(b.y-e.y)<42){e.hp-=b.dmg;state.bullets.splice(i,1);if(e.hp<=0){e.dead=true;e.frozen=.25;state.kills++;tone(260,.08,'sine',.05);for(let k=0;k<3;k++)state.papers.push({x:e.x+innerWidth/2,y:e.y,vx:(Math.random()-.5)*180,vy:-120-Math.random()*100,a:0})}break}}if(b.y<-100)state.bullets.splice(i,1)}for(let i=state.enemies.length-1;i>=0;i--){const e=state.enemies[i];if(e.dead){e.frozen-=dt;if(e.frozen<=0)state.enemies.splice(i,1)}else if(e.y>innerHeight*.72&&Math.abs(e.x+innerWidth/2-state.x)<55){state.power-=12;state.enemies.splice(i,1);tone(90,.14,'sawtooth',.07);if(state.power<=0)end(false)}}for(let i=state.papers.length-1;i>=0;i--){const p=state.papers[i];p.a+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;if(p.a>.35){p.x+=(state.x-innerWidth/2-p.x)*dt*5;p.y+=(innerHeight*.78-p.y)*dt*5}if(p.a>1.4){state.contracts++;state.papers.splice(i,1)}}updateHUD()}
+function drawGate(g){const w=innerWidth*.42,h=150,cx=innerWidth/2;for(const side of ['left','right']){const opt=g[side],good=opt.good,x=side==='left'?cx-w/2-12:cx+w/2+12;ctx.save();ctx.globalAlpha=.82;ctx.fillStyle=good?(opt.val.includes('×')?'rgba(255,209,102,.20)':'rgba(62,243,255,.18)'):'rgba(255,59,92,.20)';ctx.fillRect(x-w/2,g.y-w/2,w,h);ctx.strokeStyle=good?(opt.val.includes('×')?'#ffd166':'#3ef3ff'):'#ff3b5c';ctx.lineWidth=3;ctx.strokeRect(x-w/2,g.y-w/2,w,h);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='700 18px system-ui';ctx.fillText(opt.title,x,g.y-w/2+38);ctx.font='900 48px system-ui';ctx.fillStyle=good?(opt.val.includes('×')?'#ffd166':'#9bf8ff'):'#ff9eb0';ctx.fillText(opt.val,x,g.y-w/2+95);ctx.restore()}}
+function render(){resize();ctx.fillStyle='#080b12';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(canvas.width/innerWidth,canvas.height/innerHeight);const cy=innerHeight*.78,roadW=520;ctx.fillStyle='#111522';ctx.fillRect(innerWidth/2-roadW/2,0,roadW,innerHeight);ctx.strokeStyle='rgba(62,243,255,.25)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(innerWidth/2,0);ctx.lineTo(innerWidth/2,innerHeight);ctx.stroke();for(let y=-100+(state.dist*.12%80);y<innerHeight;y+=80){ctx.fillStyle='rgba(120,150,200,.10)';ctx.fillRect(innerWidth/2-roadW/2,y,roadW,3)}for(const g of state.gates)drawGate(g);ctx.fillStyle='#f1f5ff';for(let i=-2;i<=2;i++){ctx.save();ctx.translate(innerWidth/2+state.x+i*20,cy);ctx.fillRect(-8,-28,16,56);ctx.fillStyle='#3ef3ff';ctx.fillRect(-6,-14,12,5);ctx.restore()}for(const b of state.bullets){ctx.fillStyle='#64efff';ctx.fillRect(innerWidth/2+b.x-4,b.y,8,28)}for(const e of state.enemies){const x=innerWidth/2+e.x,y=e.y;if(e.dead){ctx.fillStyle='#eef1f5';ctx.fillRect(x-25,y-32,50,64)}else{ctx.fillStyle='#151925';ctx.fillRect(x-26,y-34,52,68);ctx.fillStyle='#ff3b5c';ctx.fillRect(x-12,y-4,24,5)}}if(state.boss){const b=state.boss,x=innerWidth/2+b.x,y=b.y;ctx.fillStyle='#1a1822';ctx.fillRect(x-100,y-100,200,200);ctx.fillStyle='#ff3b5c';ctx.fillRect(x-55,y-10,110,18)}for(const p of state.papers){ctx.fillStyle='#ffd166';ctx.fillRect(p.x+p.x-innerWidth/2,p.y,10,14)}ctx.restore()}
+function loop(now){const dt=Math.min((now-last)/1000,.033);last=now;update(dt);render();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
