@@ -175,7 +175,7 @@
   .overlay.hidden { opacity: 0; pointer-events: none; }
   .card {
     width: min(460px, 94vw);
-    max-height: 92vh; overflow-y: auto;
+    max-height: 92vh; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;
     background: var(--cream);
     border: 4px solid var(--line);
     border-radius: 24px; padding: 22px 20px;
@@ -853,13 +853,13 @@
   /* =========================================================================
      6. GAMEPLAY STATE & LEVEL GENERATOR
      ========================================================================= */
-  const STAGE_LENGTH = 340;
+  const STAGE_LENGTH = 300;
   const state = {
     mode: 'title', // title | playing | victory | gameover
     stage: 1,
     time: 0,
     dist: 0,
-    speed: 17,
+    speed: 11,
     playerX: 0,
     targetX: 0,
     camX: 0,
@@ -1170,6 +1170,8 @@
     bossWrap.classList.remove('active');
     weaponBadge.classList.remove('active');
 
+    const consolation = victory ? 0 : 12 + state.stage * 4;
+    state.contracts += consolation;
     meta.wallet += state.contracts;
     if (victory) {
       meta.stage = Math.max(meta.stage, state.stage + 1);
@@ -1181,7 +1183,7 @@
     ovTitle.textContent = victory ? '🎉 집행 완료!' : '💦 분대 전멸...';
     ovDesc.innerHTML = victory
       ? '최종 감사관을 깔끔하게 제압했습니다!<br/>모은 계약서로 분대를 강화하고 다음 스테이지로 도전하세요.'
-      : '아쉽네요! 모은 계약서로 화력과 분대를 강화하면 훨씬 쉽게 돌파할 수 있어요.';
+      : `아쉽네요! 아래 <b>📜 계약서 영구 강화</b>에서 업그레이드하세요. 위로금 +${consolation}장 지급!`;
     ovStats.style.display = 'grid';
     stPower.textContent = Math.round(state.power * Math.sqrt(Math.max(1, state.squad))).toLocaleString();
     stContracts.textContent = '+' + state.contracts.toLocaleString();
@@ -1332,7 +1334,9 @@
     state.camX += (state.playerX * 0.38 - state.camX) * Math.min(1, dt * 8);
     state.bend = Math.sin(state.dist * 0.018) * 0.55;
 
-    const curSpeed = state.boss ? 0 : (fever ? state.speed * 1.25 : state.speed);
+    const baseSpd = state.speed + Math.min(state.stage - 1, 10) * 0.45;
+    const rampK = Math.min(1, 0.55 + state.dist / 120);
+    const curSpeed = state.boss ? 0 : baseSpd * rampK * (fever ? 1.2 : 1);
     const adv = curSpeed * dt;
     state.dist += adv;
 
