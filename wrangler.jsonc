@@ -1,0 +1,10 @@
+{
+  "name": "silent-executor",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
