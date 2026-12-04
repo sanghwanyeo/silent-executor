@@ -165,6 +165,7 @@
   .primary-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
   .primary-btn:active { transform: translateY(1px); }
 </style>
+<script src="/neoburi-sdk.js"></script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -844,10 +845,34 @@
     updateHUD();
   }
 
+  let savedStage = 1;
+  function formatSector(n) {
+    return `SECTOR ${String(n).padStart(2, '0')}`;
+  }
+  function applyExecutorSave(d) {
+    if (!d || typeof d !== 'object') return;
+    const st = Math.max(1, Math.min(99, Math.trunc(Number(d.stage) || 1)));
+    savedStage = st;
+    if (state.mode === 'title') {
+      state.stage = savedStage;
+      uiStage.textContent = formatSector(savedStage);
+      btnStart.textContent = savedStage > 1 ? `${formatSector(savedStage)} 이어서 집행` : '집행 시작 (START)';
+    }
+  }
+  function computeExecutorScore(victory) {
+    return Math.max(
+      0,
+      Math.round(state.power * state.mult) +
+        state.contracts * 50 +
+        state.kills * 25 +
+        (victory ? state.stage * 1000 : Math.max(0, state.stage - 1) * 500)
+    );
+  }
+
   function showEndScreen(victory) {
     state.mode = victory ? 'victory' : 'gameover';
     bossWrap.classList.remove('active');
-    ovBadge.textContent = victory ? `SECTOR 0${state.stage} CLEARED` : 'CONTRACT TERMINATED';
+    ovBadge.textContent = victory ? `${formatSector(state.stage)} CLEARED` : 'CONTRACT TERMINATED';
     ovTitle.textContent = victory ? '집행 완료' : '집행 실패';
     ovDesc.innerHTML = victory
       ? '최종 감사관을 침묵시키고 모든 계약서를 회수했습니다.<br/>다음 섹터로 진입해 더 높은 배율에 도전하세요.'
@@ -856,15 +881,28 @@
     stPower.textContent = Math.round(state.power * state.mult).toLocaleString();
     stContracts.textContent = state.contracts.toLocaleString();
     stKills.textContent = state.kills.toLocaleString();
-    btnStart.textContent = victory ? `SECTOR 0${state.stage + 1} 진입` : '다시 집행 (RETRY)';
+    btnStart.textContent = victory ? `${formatSector(state.stage + 1)} 진입` : '다시 집행 (RETRY)';
     overlay.classList.remove('hidden');
+
+    if (window.Neoburi) {
+      if (victory) {
+        savedStage = Math.max(savedStage, state.stage + 1);
+        window.Neoburi.save({ stage: savedStage }, 'default', { silent: true });
+      }
+      window.Neoburi.submitScore(computeExecutorScore(victory), {
+        stage: state.stage,
+        kills: state.kills,
+        contracts: state.contracts,
+        victory,
+      });
+    }
   }
 
   function updateHUD() {
     uiPower.textContent = Math.round(state.power * state.mult).toLocaleString();
     uiMult.textContent = '×' + state.mult.toFixed(1);
     uiContracts.textContent = state.contracts.toLocaleString();
-    uiStage.textContent = `SECTOR 0${state.stage}`;
+    uiStage.textContent = formatSector(state.stage);
     const pct = Math.min(100, Math.round((state.dist / STAGE_LENGTH) * 100));
     uiDist.textContent = pct + '%';
     uiProg.style.width = pct + '%';
@@ -903,6 +941,9 @@
     if (state.mode === 'victory') {
       state.stage++;
       resetGame(true);
+    } else if (state.mode === 'title' && savedStage > 1) {
+      state.stage = savedStage;
+      resetGame(true);
     } else {
       resetGame(false);
     }
@@ -911,6 +952,17 @@
     sfx.init();
     resetGame(false);
   });
+
+  if (window.Neoburi) {
+    applyExecutorSave(window.Neoburi.loadLocal('default', 'silent-executor'));
+    window.Neoburi.init({
+      gameId: 'silent-executor',
+      position: 'bottom-right',
+      onSaveReset: () => applyExecutorSave({ stage: 1 }),
+    }).then(() => window.Neoburi.load('default', 'silent-executor')).then((d) => {
+      if (d) applyExecutorSave(d);
+    });
+  }
   document.getElementById('btnMute').addEventListener('click', (e) => {
     sfx.init();
     const on = sfx.toggleMute();
