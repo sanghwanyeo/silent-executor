@@ -2,234 +2,332 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>SILENT EXECUTOR // 침묵의 집행자</title>
 <style>
   :root {
-    --bg: #07080c;
-    --ink: #f4f6fb;
-    --muted: #8b93a7;
-    --cyan: #3ef3ff;
-    --gold: #ffd166;
-    --crimson: #ff3b5c;
-    --panel: rgba(11, 14, 22, 0.78);
-    --border: rgba(255, 255, 255, 0.14);
+    --line: #4a3428;
+    --cream: #fff7e6;
+    --cream-d: #f3dfb8;
+    --ink: #3c2a21;
+    --muted: #7c6252;
+    --blue: #4d9bff;
+    --mint: #5fd068;
+    --gold: #ffc93c;
+    --red: #ff5d6c;
+    --purple: #a77bff;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    background: var(--bg); color: var(--ink);
+    background: #62c0ff; color: var(--ink);
     font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
     touch-action: none;
   }
-  canvas#gl {
+  canvas#game {
     position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    touch-action: none;
   }
+
   /* HUD */
   .hud {
     position: fixed; inset: 0; pointer-events: none;
     display: flex; flex-direction: column; justify-content: space-between;
-    padding: 16px 18px;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+    z-index: 10;
   }
   .hud-top {
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    flex-wrap: wrap;
   }
   .stat-cluster {
-    display: flex; flex-wrap: wrap; gap: 8px;
+    display: flex; gap: 6px; flex-wrap: wrap;
   }
   .pill {
-    background: var(--panel); border: 1px solid var(--border);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-    padding: 7px 12px; border-radius: 8px;
-    display: flex; flex-direction: column; min-width: 88px;
+    background: var(--cream);
+    border: 3px solid var(--line);
+    box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
+    padding: 4px 10px; border-radius: 14px;
+    display: flex; flex-direction: column; min-width: 72px;
   }
   .pill .lbl {
-    font-size: 10px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase;
+    font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0.02em;
   }
   .pill .val {
-    font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums;
-    margin-top: 2px;
+    font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums;
+    line-height: 1.15; color: var(--ink);
   }
-  .val.cyan { color: var(--cyan); }
-  .val.gold { color: var(--gold); }
-  .val.crimson { color: var(--crimson); }
+  .val.blue { color: #2474e5; }
+  .val.gold { color: #d98200; }
+  .val.red { color: #e03a4b; }
 
-  .progress-wrap {
-    flex: 1; max-width: 340px; min-width: 140px;
-    background: var(--panel); border: 1px solid var(--border);
-    padding: 8px 12px; border-radius: 8px;
+  .center-bars {
+    flex: 1; min-width: 140px; max-width: 300px;
+    display: flex; flex-direction: column; gap: 5px;
   }
-  .progress-head {
-    display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px;
+  .bar-box {
+    background: var(--cream);
+    border: 3px solid var(--line);
+    box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
+    padding: 5px 10px; border-radius: 14px;
   }
-  .progress-bar {
-    height: 6px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden;
+  .bar-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 900; color: var(--ink); margin-bottom: 4px;
   }
-  .progress-fill {
-    height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--gold));
-    transition: width 0.1s linear;
+  .bar-track {
+    height: 9px; background: #e8d5b2; border: 2px solid var(--line);
+    border-radius: 99px; overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #5fd068, #ffc93c);
+    transition: width 0.08s linear;
+  }
+  .bar-fill.fever {
+    background: linear-gradient(90deg, #ff9f43, #ff5d8f, #ffd93b);
   }
 
   .hud-actions {
-    display: flex; gap: 8px; pointer-events: auto;
+    display: flex; gap: 6px; pointer-events: auto;
   }
   .icon-btn {
-    background: var(--panel); border: 1px solid var(--border); color: var(--ink);
-    padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700;
-    transition: background 0.15s, border-color 0.15s;
+    background: var(--cream); border: 3px solid var(--line);
+    box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
+    color: var(--ink); padding: 7px 11px; border-radius: 12px;
+    cursor: pointer; font-size: 12px; font-weight: 900;
+    transition: transform 0.08s;
   }
-  .icon-btn:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.35); }
+  .icon-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(74, 52, 40, 0.35); }
 
   .boss-bar-wrap {
-    position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
-    width: min(440px, 86vw); background: var(--panel); border: 1px solid rgba(255,59,92,0.45);
-    padding: 8px 12px; border-radius: 8px; display: none; pointer-events: none;
+    position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+    width: min(400px, 86vw);
+    background: var(--cream); border: 3px solid var(--line);
+    box-shadow: 0 5px 0 rgba(74, 52, 40, 0.38);
+    padding: 8px 12px; border-radius: 16px;
+    display: none; pointer-events: none; z-index: 12;
   }
   .boss-bar-wrap.active { display: block; }
   .boss-head {
-    display: flex; justify-content: space-between; font-size: 12px; font-weight: 800;
-    color: var(--crimson); letter-spacing: 0.06em; margin-bottom: 5px;
+    display: flex; justify-content: space-between; font-size: 13px; font-weight: 900;
+    color: #d62839; margin-bottom: 5px;
   }
-  .boss-bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
-  .boss-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--crimson), #ff8fa3); }
+  .boss-track {
+    height: 12px; background: #f2d5d8; border: 2px solid var(--line);
+    border-radius: 99px; overflow: hidden;
+  }
+  .boss-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #ff5d6c, #ff9f43);
+    transition: width 0.06s linear;
+  }
 
-  .toast-feed {
-    position: fixed; top: 136px; left: 50%; transform: translateX(-50%);
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
-    pointer-events: none;
-  }
-  .toast {
-    background: rgba(10, 14, 22, 0.85); border: 1px solid var(--cyan);
-    color: var(--ink); padding: 6px 14px; border-radius: 99px;
-    font-size: 13px; font-weight: 800; letter-spacing: 0.04em;
-    animation: toastPop 0.95s ease forwards;
+  .weapon-badge {
+    position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
+    background: var(--cream); border: 3px solid var(--line);
+    box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
+    padding: 5px 14px; border-radius: 99px;
+    font-size: 12px; font-weight: 900; color: var(--ink);
+    display: none; pointer-events: none; z-index: 11;
     white-space: nowrap;
   }
-  .toast.bad { border-color: var(--crimson); color: #ff9eb0; }
-  .toast.gold { border-color: var(--gold); color: var(--gold); }
+  .weapon-badge.active { display: inline-flex; align-items: center; gap: 6px; }
+
+  .toast-feed {
+    position: fixed; top: 150px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    pointer-events: none; z-index: 15;
+  }
+  .toast {
+    background: var(--cream); border: 3px solid var(--line);
+    box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
+    color: var(--ink); padding: 6px 16px; border-radius: 99px;
+    font-size: 14px; font-weight: 900;
+    animation: toastPop 1.05s cubic-bezier(.22,1,.36,1) forwards;
+    white-space: nowrap;
+  }
+  .toast.good { background: #e2f7e4; color: #1f7a32; }
+  .toast.bad { background: #ffe3e6; color: #c92032; }
+  .toast.gold { background: #fff3c4; color: #b56500; }
   @keyframes toastPop {
-    0% { opacity: 0; transform: translateY(10px) scale(0.92); }
-    18% { opacity: 1; transform: translateY(0) scale(1.03); }
-    80% { opacity: 1; transform: translateY(-8px) scale(1); }
-    100% { opacity: 0; transform: translateY(-20px) scale(0.96); }
+    0% { opacity: 0; transform: translateY(12px) scale(0.85); }
+    18% { opacity: 1; transform: translateY(0) scale(1.06); }
+    78% { opacity: 1; transform: translateY(-6px) scale(1); }
+    100% { opacity: 0; transform: translateY(-22px) scale(0.95); }
   }
 
   .hud-bottom {
     display: flex; justify-content: center; align-items: center;
-    font-size: 12px; color: rgba(255,255,255,0.52); letter-spacing: 0.04em;
+    font-size: 12px; font-weight: 800; color: var(--cream);
+    text-shadow: 0 2px 0 var(--line), 1px 0 0 var(--line), -1px 0 0 var(--line), 0 -1px 0 var(--line);
   }
 
   /* Overlay Screens */
   .overlay {
-    position: fixed; inset: 0; z-index: 20;
+    position: fixed; inset: 0; z-index: 25;
     display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 40%, rgba(14, 20, 34, 0.72), rgba(5, 6, 10, 0.92));
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-    transition: opacity 0.25s ease;
+    background: rgba(45, 32, 48, 0.52);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    transition: opacity 0.22s ease;
+    padding: 14px;
   }
   .overlay.hidden { opacity: 0; pointer-events: none; }
   .card {
-    width: min(460px, 90vw);
-    background: rgba(12, 15, 24, 0.92);
-    border: 1px solid rgba(255,255,255,0.16);
-    border-radius: 16px; padding: 28px 26px;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.65);
+    width: min(460px, 94vw);
+    max-height: 92vh; overflow-y: auto;
+    background: var(--cream);
+    border: 4px solid var(--line);
+    border-radius: 24px; padding: 22px 20px;
+    box-shadow: 0 10px 0 rgba(74, 52, 40, 0.45), 0 22px 48px rgba(0, 0, 0, 0.35);
     text-align: center;
   }
   .badge {
-    display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.14em;
-    color: var(--cyan); border: 1px solid rgba(62,243,255,0.35);
-    padding: 4px 10px; border-radius: 99px; margin-bottom: 12px;
+    display: inline-block; font-size: 11px; font-weight: 900; letter-spacing: 0.06em;
+    background: #ffe8a3; color: var(--ink);
+    border: 2.5px solid var(--line);
+    padding: 4px 12px; border-radius: 99px; margin-bottom: 10px;
   }
   .card h1 {
-    font-size: 28px; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 8px;
+    font-size: 27px; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 6px;
+    color: var(--ink);
   }
   .card p {
-    font-size: 14px; line-height: 1.6; color: var(--muted); margin-bottom: 20px;
+    font-size: 13.5px; line-height: 1.55; color: var(--muted); margin-bottom: 14px;
+    font-weight: 600;
   }
   .summary-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 22px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
   }
   .sum-box {
-    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 10px; padding: 10px 6px;
+    background: #fffdf8; border: 2.5px solid var(--line);
+    border-radius: 14px; padding: 8px 6px;
   }
-  .sum-box .k { font-size: 11px; color: var(--muted); }
-  .sum-box .v { font-size: 18px; font-weight: 800; margin-top: 4px; color: var(--ink); }
+  .sum-box .k { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .sum-box .v { font-size: 18px; font-weight: 900; margin-top: 2px; color: var(--ink); }
+
+  /* Upgrade Shop */
+  .shop-wrap {
+    background: #f6e7c8; border: 2.5px solid var(--line);
+    border-radius: 16px; padding: 10px; margin-bottom: 14px; text-align: left;
+  }
+  .shop-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 900; color: var(--ink); margin-bottom: 8px;
+  }
+  .shop-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
+  }
+  .up-btn {
+    background: #fffdf8; border: 2.5px solid var(--line);
+    box-shadow: 0 3px 0 rgba(74, 52, 40, 0.3);
+    border-radius: 12px; padding: 8px 9px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 2px; text-align: left;
+    transition: transform 0.08s;
+  }
+  .up-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(74, 52, 40, 0.3); }
+  .up-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .up-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+  .up-name { font-size: 12px; font-weight: 900; color: var(--ink); }
+  .up-lv { font-size: 10px; font-weight: 900; background: #e2f1ff; color: #1e64c8; padding: 1px 6px; border-radius: 99px; border: 1.5px solid var(--line); }
+  .up-cost { font-size: 11px; font-weight: 800; color: #c47400; margin-top: 2px; }
+
   .primary-btn {
-    width: 100%; padding: 14px 18px; border: none; border-radius: 10px;
-    background: linear-gradient(135deg, var(--cyan), #6b7cff);
-    color: #050810; font-size: 15px; font-weight: 900; letter-spacing: 0.04em;
-    cursor: pointer; transition: transform 0.12s, filter 0.15s;
+    width: 100%; padding: 14px 18px;
+    border: 3px solid var(--line); border-radius: 16px;
+    background: linear-gradient(180deg, #6fe37b, #45b854);
+    box-shadow: 0 5px 0 var(--line);
+    color: #fff; font-size: 16px; font-weight: 900; letter-spacing: 0.02em;
+    text-shadow: 0 2px 0 rgba(74, 52, 40, 0.55);
+    cursor: pointer; transition: transform 0.08s, filter 0.12s;
   }
-  .primary-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
-  .primary-btn:active { transform: translateY(1px); }
+  .primary-btn:hover { filter: brightness(1.05); }
+  .primary-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--line); }
 </style>
 <script src="/neoburi-sdk.js"></script>
 </head>
 <body>
-<canvas id="gl"></canvas>
+<canvas id="game"></canvas>
 
 <div class="hud">
   <div class="hud-top">
     <div class="stat-cluster">
       <div class="pill">
+        <span class="lbl">분대원</span>
+        <span class="val blue" id="uiSquad">3</span>
+      </div>
+      <div class="pill">
         <span class="lbl">집행 화력</span>
-        <span class="val cyan" id="uiPower">12</span>
+        <span class="val" id="uiPower">18</span>
       </div>
       <div class="pill">
-        <span class="lbl">침묵 배율</span>
-        <span class="val gold" id="uiMult">×1.0</span>
-      </div>
-      <div class="pill">
-        <span class="lbl">수거 계약서</span>
-        <span class="val" id="uiContracts">0</span>
+        <span class="lbl">계약서</span>
+        <span class="val gold" id="uiContracts">0</span>
       </div>
     </div>
 
-    <div class="progress-wrap">
-      <div class="progress-head">
-        <span id="uiStage">SECTOR 01</span>
-        <span id="uiDist">0%</span>
+    <div class="center-bars">
+      <div class="bar-box">
+        <div class="bar-head">
+          <span id="uiStage">STAGE 01 · 햇살 초원</span>
+          <span id="uiDist">0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="uiProg"></div></div>
       </div>
-      <div class="progress-bar"><div class="progress-fill" id="uiProg"></div></div>
+      <div class="bar-box" style="padding:4px 10px;">
+        <div class="bar-head" style="margin-bottom:3px;">
+          <span id="uiFeverLbl">FEVER</span>
+          <span id="uiCombo">COMBO 0</span>
+        </div>
+        <div class="bar-track" style="height:7px;"><div class="bar-fill fever" id="uiFever"></div></div>
+      </div>
     </div>
 
     <div class="hud-actions">
-      <button class="icon-btn" id="btnMute">SFX ON</button>
-      <button class="icon-btn" id="btnRestart">재시작</button>
+      <button class="icon-btn" id="btnMute">🔊 ON</button>
+      <button class="icon-btn" id="btnRestart">↻</button>
     </div>
   </div>
 
   <div class="hud-bottom">
-    좌우 드래그 또는 A / D · ← / → 로 게이트를 선택 통과하세요
+    좌우 드래그 · A/D · ←/→ — 게이트를 쏴서 업그레이드하고 보급 상자를 부수세요!
   </div>
 </div>
 
 <div class="boss-bar-wrap" id="bossWrap">
   <div class="boss-head">
-    <span>최종 감사관 // FINAL AUDITOR</span>
+    <span id="bossName">👑 최종 감사관</span>
     <span id="bossHpTxt">100%</span>
   </div>
-  <div class="boss-bar"><div class="boss-fill" id="bossFill"></div></div>
+  <div class="boss-track"><div class="boss-fill" id="bossFill"></div></div>
 </div>
 
+<div class="weapon-badge" id="weaponBadge">⚡ 기본 블래스터</div>
 <div class="toast-feed" id="toastFeed"></div>
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <div class="badge" id="ovBadge">WEBGL2 · PROCEDURAL AUDIO</div>
+    <div class="badge" id="ovBadge">CHIBI GATE RUNNER · ACTION</div>
     <h1 id="ovTitle">침묵의 집행자</h1>
     <p id="ovDesc">
-      반투명 연산 게이트를 좌우로 돌파해 화력을 기하급수적으로 증폭하세요.<br/>
-      적들은 흑백 실루엣으로 경직되어 소멸하고, 계약서로 깔끔하게 수거됩니다.
+      빨간 게이트도 <b>총으로 쏘면 파란 게이트로 강화</b>됩니다!<br/>
+      보급 상자를 부숴 특수 무기를 얻고, 피버 모드로 최종 감사관을 제압하세요.
     </p>
     <div class="summary-grid" id="ovStats" style="display:none;">
       <div class="sum-box"><div class="k">최종 화력</div><div class="v" id="stPower">0</div></div>
-      <div class="sum-box"><div class="k">수거 계약서</div><div class="v" id="stContracts">0</div></div>
+      <div class="sum-box"><div class="k">획득 계약서</div><div class="v" id="stContracts">0</div></div>
       <div class="sum-box"><div class="k">처형 수</div><div class="v" id="stKills">0</div></div>
     </div>
-    <button class="primary-btn" id="btnStart">집행 개시 (START)</button>
+
+    <div class="shop-wrap">
+      <div class="shop-head">
+        <span>📜 계약서 영구 강화</span>
+        <span id="shopWallet" style="color:#c47400;">보유: 0장</span>
+      </div>
+      <div class="shop-grid" id="shopGrid"></div>
+    </div>
+
+    <button class="primary-btn" id="btnStart">집행 개시! (START)</button>
   </div>
 </div>
 
@@ -238,82 +336,55 @@
   'use strict';
 
   /* =========================================================================
-     1. MATH UTILITIES (Column-Major Mat4 for WebGL2)
+     1. UTILITIES & COLOR PALETTE (Warm Storybook / Chibi Aesthetic)
      ========================================================================= */
-  const Mat4 = {
-    create() {
-      const m = new Float32Array(16);
-      m[0] = m[5] = m[10] = m[15] = 1;
-      return m;
-    },
-    perspective(out, fovy, aspect, near, far) {
-      const f = 1.0 / Math.tan(fovy * 0.5);
-      const nf = 1 / (near - far);
-      out.fill(0);
-      out[0] = f / aspect;
-      out[5] = f;
-      out[10] = (far + near) * nf;
-      out[11] = -1;
-      out[14] = (2 * far * near) * nf;
-      return out;
-    },
-    lookAt(out, eye, center, up) {
-      let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
-      let len = Math.hypot(zx, zy, zz) || 1;
-      zx /= len; zy /= len; zz /= len;
-      let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
-      len = Math.hypot(xx, xy, xz) || 1;
-      xx /= len; xy /= len; xz /= len;
-      let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
-      out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
-      out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
-      out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
-      out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
-      out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
-      out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
-      out[15]=1;
-      return out;
-    },
-    multiply(out, a, b) {
-      const a00=a[0],a01=a[1],a02=a[2],a03=a[3], a10=a[4],a11=a[5],a12=a[6],a13=a[7],
-            a20=a[8],a21=a[9],a22=a[10],a23=a[11], a30=a[12],a31=a[13],a32=a[14],a33=a[15];
-      let b0=b[0],b1=b[1],b2=b[2],b3=b[3];
-      out[0]=b0*a00+b1*a10+b2*a20+b3*a30; out[1]=b0*a01+b1*a11+b2*a21+b3*a31;
-      out[2]=b0*a02+b1*a12+b2*a22+b3*a32; out[3]=b0*a03+b1*a13+b2*a23+b3*a33;
-      b0=b[4];b1=b[5];b2=b[6];b3=b[7];
-      out[4]=b0*a00+b1*a10+b2*a20+b3*a30; out[5]=b0*a01+b1*a11+b2*a21+b3*a31;
-      out[6]=b0*a02+b1*a12+b2*a22+b3*a32; out[7]=b0*a03+b1*a13+b2*a23+b3*a33;
-      b0=b[8];b1=b[9];b2=b[10];b3=b[11];
-      out[8]=b0*a00+b1*a10+b2*a20+b3*a30; out[9]=b0*a01+b1*a11+b2*a21+b3*a31;
-      out[10]=b0*a02+b1*a12+b2*a22+b3*a32; out[11]=b0*a03+b1*a13+b2*a23+b3*a33;
-      b0=b[12];b1=b[13];b2=b[14];b3=b[15];
-      out[12]=b0*a00+b1*a10+b2*a20+b3*a30; out[13]=b0*a01+b1*a11+b2*a21+b3*a31;
-      out[14]=b0*a02+b1*a12+b2*a22+b3*a32; out[15]=b0*a03+b1*a13+b2*a23+b3*a33;
-      return out;
-    },
-    fromTRS(out, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
-      const cx=Math.cos(rx), sxr=Math.sin(rx);
-      const cy=Math.cos(ry), syr=Math.sin(ry);
-      const cz=Math.cos(rz), szr=Math.sin(rz);
-      // ZYX order
-      out[0] = (cy*cz) * sx;
-      out[1] = (cy*szr) * sx;
-      out[2] = (-syr) * sx;
-      out[3] = 0;
+  const LINE = '#4a3428';
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const rndi = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
-      out[4] = (sxr*syr*cz - cx*szr) * sy;
-      out[5] = (sxr*syr*szr + cx*cz) * sy;
-      out[6] = (sxr*cy) * sy;
-      out[7] = 0;
+  const THEMES = [
+    {
+      name: '햇살 초원',
+      sky1: '#62c0ff', sky2: '#d9f4ff',
+      hill1: '#7bc950', hill2: '#9be066',
+      grass1: '#8fd65a', grass2: '#82c94f',
+      road1: '#f5dfa9', road2: '#ecd294',
+      curb1: '#ffffff', curb2: '#ff7f73',
+      dash: '#fff9ea',
+      props: ['tree', 'bush', 'flower', 'sign', 'fence'],
+      treeLeaf: '#5fc95a', treeDark: '#47a846',
+    },
+    {
+      name: '노을 해변',
+      sky1: '#ff9671', sky2: '#ffe7b3',
+      hill1: '#4fb7f0', hill2: '#7bd4ff',
+      grass1: '#f7e4aa', grass2: '#eed896',
+      road1: '#dfa972', road2: '#d19860',
+      curb1: '#fff8eb', curb2: '#4fb7f0',
+      dash: '#fff3d6',
+      props: ['palm', 'parasol', 'rock', 'starfish', 'bush'],
+      treeLeaf: '#3ec488', treeDark: '#2da06e',
+    },
+    {
+      name: '별빛 설원',
+      sky1: '#7faee8', sky2: '#ebf6ff',
+      hill1: '#c8def5', hill2: '#e1eefb',
+      grass1: '#f6fbff', grass2: '#e6f1fb',
+      road1: '#c0e1f5', road2: '#b0d5ee',
+      curb1: '#ffffff', curb2: '#7a9ee0',
+      dash: '#ffffff',
+      props: ['pine', 'snowman', 'rock', 'fence', 'pine'],
+      treeLeaf: '#4cae96', treeDark: '#388c77',
+    },
+  ];
 
-      out[8] = (cx*syr*cz + sxr*szr) * sz;
-      out[9] = (cx*syr*szr - sxr*cz) * sz;
-      out[10] = (cx*cy) * sz;
-      out[11] = 0;
-
-      out[12] = tx; out[13] = ty; out[14] = tz; out[15] = 1;
-      return out;
-    }
+  const WEAPONS = {
+    normal: { name: '기본 블래스터', icon: '⚡', color: '#4d9bff', spread: 1, rateMult: 1.0, dmgMult: 1.0, pierce: 1 },
+    spread: { name: '부채꼴 샷건', icon: '💥', color: '#ff9f43', spread: 3, rateMult: 0.95, dmgMult: 0.72, pierce: 1 },
+    rapid:  { name: '초고속 연사포', icon: '🔥', color: '#ff5d8f', spread: 2, rateMult: 1.75, dmgMult: 0.78, pierce: 1 },
+    laser:  { name: '관통 심판 빔', icon: '✨', color: '#a77bff', spread: 1, rateMult: 1.15, dmgMult: 1.65, pierce: 4 },
   };
 
   /* =========================================================================
@@ -323,9 +394,10 @@
     constructor() {
       this.ctx = null;
       this.muted = false;
-      this.lastShotTime = 0;
-      this.lastCollectTime = 0;
-      this.beatTimer = 0;
+      this.lastShot = 0;
+      this.lastPop = 0;
+      this.lastTick = 0;
+      this.beatT = 0;
       this.beatStep = 0;
     }
     init() {
@@ -339,343 +411,505 @@
       this.muted = !this.muted;
       return !this.muted;
     }
-    playShot(powerLevel) {
+    tone(freq, freqEnd, dur, type = 'triangle', vol = 0.06, delay = 0) {
       if (this.muted || !this.ctx) return;
-      const now = this.ctx.currentTime;
-      if (now - this.lastShotTime < 0.055) return;
-      this.lastShotTime = now;
-
+      const t = this.ctx.currentTime + delay;
       const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'triangle';
-      const baseFreq = 260 + Math.min(powerLevel * 2, 240);
-      osc.frequency.setValueAtTime(baseFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(68, now + 0.055);
-
-      gain.gain.setValueAtTime(0.065, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-
-      osc.connect(gain); gain.connect(this.ctx.destination);
-      osc.start(now); osc.stop(now + 0.065);
+      const g = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (freqEnd !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + dur + 0.01);
     }
-    playGate(isPositive, multBoost = 1) {
-      if (this.muted || !this.ctx) return;
+    playShot(fever) {
+      if (!this.ctx || this.muted) return;
       const now = this.ctx.currentTime;
-      const freqs = isPositive ? [440, 554.37, 659.25, 880] : [220, 174.6, 130.8];
-      const pitchShift = isPositive ? Math.min(1 + multBoost * 0.04, 1.5) : 1;
-
-      freqs.forEach((f, i) => {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = isPositive ? 'sine' : 'sawtooth';
-        const t = now + i * 0.032;
-        osc.frequency.setValueAtTime(f * pitchShift, t);
-        gain.gain.setValueAtTime(isPositive ? 0.09 : 0.06, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-        osc.connect(gain); gain.connect(this.ctx.destination);
-        osc.start(t); osc.stop(t + 0.25);
-      });
+      if (now - this.lastShot < 0.055) return;
+      this.lastShot = now;
+      this.tone(fever ? 520 : 340, 110, 0.055, 'triangle', 0.045);
+    }
+    playGateTick(val) {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastTick < 0.045) return;
+      this.lastTick = now;
+      const pitch = clamp(420 + val * 14, 240, 1100);
+      this.tone(pitch, pitch * 1.15, 0.05, 'sine', 0.045);
+    }
+    playGate(good) {
+      if (good) {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, f, 0.16, 'sine', 0.07, i * 0.035));
+      } else {
+        [240, 180, 130].forEach((f, i) => this.tone(f, f * 0.9, 0.15, 'sawtooth', 0.05, i * 0.04));
+      }
+    }
+    playPop(isBoss = false) {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      if (!isBoss && now - this.lastPop < 0.04) return;
+      this.lastPop = now;
+      if (isBoss) {
+        [261, 329, 392, 523, 659, 784].forEach((f, i) => this.tone(f, f * 1.05, 0.25, 'triangle', 0.09, i * 0.05));
+      } else {
+        this.tone(480 + Math.random() * 140, 160, 0.09, 'sine', 0.055);
+      }
     }
     playCollect() {
-      if (this.muted || !this.ctx) return;
-      const now = this.ctx.currentTime;
-      if (now - this.lastCollectTime < 0.04) return;
-      this.lastCollectTime = now;
-
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      const f = 920 + Math.random() * 340;
-      osc.frequency.setValueAtTime(f, now);
-      osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.08);
-      gain.gain.setValueAtTime(0.045, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      osc.connect(gain); gain.connect(this.ctx.destination);
-      osc.start(now); osc.stop(now + 0.095);
+      this.tone(880 + Math.random() * 240, 1320, 0.07, 'sine', 0.038);
     }
-    playExecute(isBoss = false) {
-      if (this.muted || !this.ctx) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = isBoss ? 'sawtooth' : 'sine';
-      osc.frequency.setValueAtTime(isBoss ? 150 : 320, now);
-      osc.frequency.exponentialRampToValueAtTime(isBoss ? 32 : 70, now + (isBoss ? 0.45 : 0.12));
-      gain.gain.setValueAtTime(isBoss ? 0.18 : 0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + (isBoss ? 0.48 : 0.13));
-      osc.connect(gain); gain.connect(this.ctx.destination);
-      osc.start(now); osc.stop(now + (isBoss ? 0.5 : 0.14));
+    playCrate() {
+      [440, 587.3, 880].forEach((f, i) => this.tone(f, f * 1.1, 0.14, 'triangle', 0.075, i * 0.04));
     }
-    updatePulse(dt, active) {
+    playHit() {
+      this.tone(170, 65, 0.14, 'sawtooth', 0.07);
+    }
+    playFever() {
+      [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, f * 1.02, 0.22, 'triangle', 0.08, i * 0.045));
+    }
+    updateBGM(dt, active, fever) {
       if (!active || this.muted || !this.ctx) return;
-      this.beatTimer += dt;
-      if (this.beatTimer >= 0.24) {
-        this.beatTimer -= 0.24;
-        const notes = [55, 55, 65.41, 55, 73.42, 55, 65.41, 82.41];
+      const stepDur = fever ? 0.16 : 0.22;
+      this.beatT += dt;
+      if (this.beatT >= stepDur) {
+        this.beatT -= stepDur;
+        const notes = fever
+          ? [261.6, 329.6, 392.0, 523.2, 392.0, 329.6, 440.0, 523.2]
+          : [130.8, 130.8, 164.8, 196.0, 174.6, 164.8, 146.8, 196.0];
         const f = notes[this.beatStep % notes.length];
         this.beatStep++;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(f, now);
-        gain.gain.setValueAtTime(0.045, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-        osc.connect(gain); gain.connect(this.ctx.destination);
-        osc.start(now); osc.stop(now + 0.19);
+        this.tone(f, f, 0.14, 'triangle', 0.028);
       }
     }
   }
-
-  /* =========================================================================
-     3. WEBGL2 RENDERER & GEOMETRY
-     ========================================================================= */
-  const canvas = document.getElementById('gl');
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
-  if (!gl) {
-    alert('WebGL2를 지원하지 않는 브라우저입니다.');
-    return;
-  }
-
-  function compileShader(type, src) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      console.error(gl.getShaderInfoLog(s));
-      throw new Error('Shader compile failed');
-    }
-    return s;
-  }
-  function createProgram(vsSrc, fsSrc) {
-    const p = gl.createProgram();
-    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
-    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-      console.error(gl.getProgramInfoLog(p));
-      throw new Error('Program link failed');
-    }
-    return p;
-  }
-
-  // Lit 3D Mesh Shader (with Silhouette Freeze & Rim Lighting)
-  const litVS = `#version 300 es
-  precision highp float;
-  layout(location=0) in vec3 aPos;
-  layout(location=1) in vec3 aNorm;
-  uniform mat4 uVP;
-  uniform mat4 uModel;
-  out vec3 vNorm;
-  out vec3 vWorld;
-  void main() {
-    vec4 wp = uModel * vec4(aPos, 1.0);
-    vWorld = wp.xyz;
-    vNorm = mat3(uModel) * aNorm;
-    gl_Position = uVP * wp;
-  }`;
-
-  const litFS = `#version 300 es
-  precision highp float;
-  in vec3 vNorm;
-  in vec3 vWorld;
-  uniform vec4 uColor;
-  uniform vec3 uCamPos;
-  uniform float uEmissive;
-  uniform float uFreeze;
-  out vec4 outColor;
-  void main() {
-    vec3 N = normalize(vNorm);
-    vec3 L = normalize(vec3(0.4, 0.9, 0.5));
-    vec3 V = normalize(uCamPos - vWorld);
-    float diff = max(dot(N, L), 0.0);
-    float rim = pow(1.0 - max(dot(N, V), 0.0), 2.4);
-
-    vec3 base = uColor.rgb * (0.36 + 0.64 * diff) + uColor.rgb * uEmissive;
-    base += vec3(0.45, 0.78, 1.0) * rim * 0.28;
-
-    // Stylized monochrome silhouette freeze on execution
-    if (uFreeze > 0.01) {
-      float edge = smoothstep(0.15, 0.75, rim);
-      vec3 sil = mix(vec3(0.05), vec3(0.98), edge);
-      base = mix(base, sil, uFreeze);
-    }
-
-    // Distance fog
-    float dist = length(uCamPos - vWorld);
-    float fog = clamp((dist - 22.0) / 56.0, 0.0, 1.0);
-    vec3 fogCol = vec3(0.028, 0.035, 0.055);
-    outColor = vec4(mix(base, fogCol, fog), uColor.a);
-  }`;
-
-  // Translucent Gate Holo Shader
-  const gateVS = `#version 300 es
-  precision highp float;
-  layout(location=0) in vec3 aPos;
-  layout(location=1) in vec2 aUV;
-  uniform mat4 uVP;
-  uniform mat4 uModel;
-  out vec2 vUV;
-  void main() {
-    vUV = aUV;
-    gl_Position = uVP * uModel * vec4(aPos, 1.0);
-  }`;
-
-  const gateFS = `#version 300 es
-  precision highp float;
-  in vec2 vUV;
-  uniform sampler2D uTex;
-  uniform float uTime;
-  uniform vec3 uTint;
-  out vec4 outColor;
-  void main() {
-    vec4 tex = texture(uTex, vUV);
-    float scan = 0.92 + 0.08 * sin(vUV.y * 90.0 - uTime * 7.0);
-    float border = step(vUV.x, 0.03) + step(0.97, vUV.x) + step(vUV.y, 0.04) + step(0.96, vUV.y);
-    vec3 col = mix(tex.rgb * scan, uTint * 1.4, clamp(border, 0.0, 1.0));
-    float alpha = max(tex.a, clamp(border, 0.0, 1.0) * 0.95);
-    outColor = vec4(col, alpha);
-  }`;
-
-  const litProg = createProgram(litVS, litFS);
-  const gateProg = createProgram(gateVS, gateFS);
-
-  const litLoc = {
-    uVP: gl.getUniformLocation(litProg, 'uVP'),
-    uModel: gl.getUniformLocation(litProg, 'uModel'),
-    uColor: gl.getUniformLocation(litProg, 'uColor'),
-    uCamPos: gl.getUniformLocation(litProg, 'uCamPos'),
-    uEmissive: gl.getUniformLocation(litProg, 'uEmissive'),
-    uFreeze: gl.getUniformLocation(litProg, 'uFreeze'),
-  };
-  const gateLoc = {
-    uVP: gl.getUniformLocation(gateProg, 'uVP'),
-    uModel: gl.getUniformLocation(gateProg, 'uModel'),
-    uTex: gl.getUniformLocation(gateProg, 'uTex'),
-    uTime: gl.getUniformLocation(gateProg, 'uTime'),
-    uTint: gl.getUniformLocation(gateProg, 'uTint'),
-  };
-
-  // Unit Cube VAO (pos + norm)
-  function buildCube() {
-    const v = new Float32Array([
-      // Front
-      -0.5,-0.5, 0.5, 0,0,1,  0.5,-0.5, 0.5, 0,0,1,  0.5, 0.5, 0.5, 0,0,1,
-      -0.5,-0.5, 0.5, 0,0,1,  0.5, 0.5, 0.5, 0,0,1, -0.5, 0.5, 0.5, 0,0,1,
-      // Back
-       0.5,-0.5,-0.5, 0,0,-1, -0.5,-0.5,-0.5, 0,0,-1, -0.5, 0.5,-0.5, 0,0,-1,
-       0.5,-0.5,-0.5, 0,0,-1, -0.5, 0.5,-0.5, 0,0,-1,  0.5, 0.5,-0.5, 0,0,-1,
-      // Top
-      -0.5, 0.5, 0.5, 0,1,0,  0.5, 0.5, 0.5, 0,1,0,  0.5, 0.5,-0.5, 0,1,0,
-      -0.5, 0.5, 0.5, 0,1,0,  0.5, 0.5,-0.5, 0,1,0, -0.5, 0.5,-0.5, 0,1,0,
-      // Bottom
-      -0.5,-0.5,-0.5, 0,-1,0,  0.5,-0.5,-0.5, 0,-1,0,  0.5,-0.5, 0.5, 0,-1,0,
-      -0.5,-0.5,-0.5, 0,-1,0,  0.5,-0.5, 0.5, 0,-1,0, -0.5,-0.5, 0.5, 0,-1,0,
-      // Right
-       0.5,-0.5, 0.5, 1,0,0,  0.5,-0.5,-0.5, 1,0,0,  0.5, 0.5,-0.5, 1,0,0,
-       0.5,-0.5, 0.5, 1,0,0,  0.5, 0.5,-0.5, 1,0,0,  0.5, 0.5, 0.5, 1,0,0,
-      // Left
-      -0.5,-0.5,-0.5, -1,0,0, -0.5,-0.5, 0.5, -1,0,0, -0.5, 0.5, 0.5, -1,0,0,
-      -0.5,-0.5,-0.5, -1,0,0, -0.5, 0.5, 0.5, -1,0,0, -0.5, 0.5,-0.5, -1,0,0,
-    ]);
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
-    gl.bindVertexArray(null);
-    return { vao, count: 36 };
-  }
-
-  // Unit Quad VAO (pos + uv) for Gates
-  function buildQuad() {
-    const v = new Float32Array([
-      -0.5,-0.5,0, 0,1,   0.5,-0.5,0, 1,1,   0.5, 0.5,0, 1,0,
-      -0.5,-0.5,0, 0,1,   0.5, 0.5,0, 1,0,  -0.5, 0.5,0, 0,0,
-    ]);
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
-    gl.bindVertexArray(null);
-    return { vao, count: 6 };
-  }
-
-  const cubeMesh = buildCube();
-  const quadMesh = buildQuad();
-
-  // Dynamic 2D Canvas -> WebGL Texture for Gate Labels
-  function createGateTexture(title, valueText, theme) {
-    const c = document.createElement('canvas');
-    c.width = 512; c.height = 384;
-    const ctx = c.getContext('2d');
-
-    const isGood = theme === 'cyan' || theme === 'gold';
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, 384);
-    if (theme === 'gold') {
-      bgGrad.addColorStop(0, 'rgba(255, 209, 102, 0.36)');
-      bgGrad.addColorStop(1, 'rgba(255, 160, 40, 0.14)');
-    } else if (theme === 'cyan') {
-      bgGrad.addColorStop(0, 'rgba(62, 243, 255, 0.34)');
-      bgGrad.addColorStop(1, 'rgba(30, 110, 255, 0.14)');
-    } else {
-      bgGrad.addColorStop(0, 'rgba(255, 59, 92, 0.38)');
-      bgGrad.addColorStop(1, 'rgba(130, 12, 36, 0.16)');
-    }
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, 512, 384);
-
-    // Subtle geometric header bar
-    ctx.fillStyle = isGood ? 'rgba(255,255,255,0.12)' : 'rgba(255,59,92,0.22)';
-    ctx.fillRect(24, 24, 464, 54);
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 34px Pretendard, system-ui, sans-serif';
-    ctx.fillText(title, 256, 54);
-
-    ctx.font = '900 94px Pretendard, system-ui, sans-serif';
-    ctx.fillStyle = theme === 'gold' ? '#ffe08a' : (theme === 'cyan' ? '#9bf8ff' : '#ff9eb0');
-    ctx.shadowColor = 'rgba(0,0,0,0.65)';
-    ctx.shadowBlur = 16;
-    ctx.fillText(valueText, 256, 224);
-
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    return tex;
-  }
-
-  /* =========================================================================
-     4. GAMEPLAY STATE & GATE GENERATOR
-     ========================================================================= */
   const sfx = new SoundEngine();
-  const TRACK_HALF_W = 4.2;
-  const STAGE_LENGTH = 260;
 
+  /* =========================================================================
+     3. PERSISTENT META-PROGRESSION & UPGRADES
+     ========================================================================= */
+  const UPGRADE_DEFS = [
+    { key: 'squad', name: '시작 분대', baseCost: 20, step: 15, maxLv: 10, desc: '+1명' },
+    { key: 'power', name: '집행 화력', baseCost: 15, step: 14, maxLv: 15, desc: '+20%' },
+    { key: 'rate',  name: '연사 가속', baseCost: 25, step: 20, maxLv: 10, desc: '+12%' },
+    { key: 'gold',  name: '계약 보너스', baseCost: 20, step: 18, maxLv: 10, desc: '+25%' },
+  ];
+
+  const meta = {
+    stage: 1,
+    wallet: 0,
+    upgrades: { squad: 0, power: 0, rate: 0, gold: 0 },
+  };
+
+  function upgradeCost(def) {
+    const lv = meta.upgrades[def.key] || 0;
+    return Math.round(def.baseCost + lv * def.step + lv * lv * 4);
+  }
+
+  function saveMeta() {
+    const data = { stage: meta.stage, wallet: meta.wallet, upgrades: meta.upgrades };
+    try { localStorage.setItem('silent_executor_save_v2', JSON.stringify(data)); } catch (e) {}
+    if (window.Neoburi) {
+      window.Neoburi.save(data, 'default', { silent: true });
+    }
+  }
+
+  function applySaveData(d) {
+    if (!d || typeof d !== 'object') return;
+    meta.stage = Math.max(1, Math.min(99, Math.trunc(Number(d.stage) || 1)));
+    if (typeof d.wallet === 'number' && !Number.isNaN(d.wallet)) meta.wallet = Math.max(0, Math.floor(d.wallet));
+    if (d.upgrades && typeof d.upgrades === 'object') {
+      for (const def of UPGRADE_DEFS) {
+        meta.upgrades[def.key] = clamp(Math.trunc(Number(d.upgrades[def.key]) || 0), 0, def.maxLv);
+      }
+    }
+    if (state.mode === 'title') {
+      state.stage = meta.stage;
+      btnStart.textContent = meta.stage > 1 ? `STAGE ${String(meta.stage).padStart(2, '0')} 이어서 집행!` : '집행 개시! (START)';
+    }
+    renderShop();
+    updateHUD();
+  }
+
+  /* =========================================================================
+     4. CANVAS & PSEUDO-3D PROJECTION
+     ========================================================================= */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  let W = 720, H = 1280, DPR = 1;
+  let CX = 360, HY = 300, GH = 700, PXU = 68;
+  const F = 20;
+  const ROAD_HALF = 4.2;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    CX = W * 0.5;
+    HY = H * 0.27;
+    GH = H * 0.62;
+    PXU = Math.min(W * 0.105, 84);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const P = { x: 0, y: 0, s: 1 };
+  function proj(x, z, camX, bend) {
+    let d = z;
+    if (d < -F + 3) d = -F + 3;
+    const s = F / (d + F);
+    const q = s < 1 ? 1 - s : 0;
+    P.s = s;
+    P.x = CX + (x - camX) * PXU * s + bend * q * q * Math.min(W * 0.25, 180);
+    P.y = HY + GH * s;
+    return P;
+  }
+
+  /* =========================================================================
+     5. CHIBI / STORYBOOK 2D ART DRAWING HELPERS
+     ========================================================================= */
+  function fillStroke(fill, lw = 2.6, stroke = LINE) {
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (lw > 0 && stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); }
+  }
+  function rRect(x, y, w, h, r, fill, lw = 2.6, stroke = LINE) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    fillStroke(fill, lw, stroke);
+  }
+  function circ(x, y, r, fill, lw = 2.4, stroke = LINE) {
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(0.5, r), 0, Math.PI * 2);
+    fillStroke(fill, lw, stroke);
+  }
+  function ellip(x, y, rx, ry, fill, lw = 2.4, stroke = LINE, rot = 0) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), rot, 0, Math.PI * 2);
+    fillStroke(fill, lw, stroke);
+  }
+
+  // Draw a cute Chibi Executor (from back/3-quarter view running forward)
+  function drawChibiExecutor(x, y, sc, t, phase, weaponColor, fever) {
+    const s = sc;
+    const lw = Math.max(1.4, 2.4 * s);
+    const bob = Math.abs(Math.sin(t * 13 + phase)) * 7 * s;
+    const tilt = Math.sin(t * 13 + phase) * 0.08;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Shadow
+    ellip(0, 2 * s, 16 * s, 6 * s, 'rgba(74,52,40,0.22)', 0);
+
+    ctx.translate(0, -bob);
+    ctx.rotate(tilt);
+
+    // Tiny running feet
+    const f1 = Math.sin(t * 13 + phase) * 4 * s;
+    ellip(-6 * s, -2 * s + f1, 5 * s, 4 * s, '#3d3345', lw);
+    ellip(6 * s, -2 * s - f1, 5 * s, 4 * s, '#3d3345', lw);
+
+    // Cute cream/white trench coat body
+    const coatCol = fever ? '#fff2a6' : '#fff8ec';
+    ctx.beginPath();
+    ctx.moveTo(-12 * s, -4 * s);
+    ctx.quadraticCurveTo(-14 * s, -22 * s, -8 * s, -26 * s);
+    ctx.lineTo(8 * s, -26 * s);
+    ctx.quadraticCurveTo(14 * s, -22 * s, 12 * s, -4 * s);
+    ctx.closePath();
+    fillStroke(coatCol, lw);
+
+    // Navy collar / capelet
+    rRect(-11 * s, -26 * s, 22 * s, 9 * s, 4 * s, fever ? '#ff9f43' : '#4a628a', lw * 0.85);
+
+    // Cute round head
+    circ(0, -37 * s, 14 * s, '#ffe4cc', lw);
+
+    // Cute dark hair cap + little tuft
+    ctx.beginPath();
+    ctx.arc(0, -39 * s, 14.2 * s, Math.PI * 0.92, Math.PI * 2.08);
+    ctx.closePath();
+    fillStroke('#3c2a21', lw);
+
+    // Glowing cyan/gold visor band wrapped around head
+    rRect(-13 * s, -42 * s, 26 * s, 6 * s, 3 * s, fever ? '#ffd93b' : '#4de6ff', lw * 0.75);
+
+    // Little side blaster
+    rRect(11 * s, -22 * s, 8 * s, 11 * s, 3 * s, weaponColor || '#4d9bff', lw * 0.8);
+
+    ctx.restore();
+  }
+
+  // Draw Cute Enemy (Slime / Armored Knight / Mini-Boss)
+  function drawEnemy(x, y, sc, e, t) {
+    const s = sc * e.scale;
+    const lw = Math.max(1.5, 2.6 * s);
+    const frozen = e.frozen > 0;
+    const hit = e.hitFlash > 0;
+    const sq = 1 + Math.sin(t * 9 + e.seed) * 0.08 + (hit ? 0.14 : 0);
+
+    ctx.save();
+    ctx.translate(x, y);
+    ellip(0, 3 * s, 22 * s, 8 * s, 'rgba(74,52,40,0.24)', 0);
+
+    ctx.scale(sq, 2 - sq);
+
+    if (frozen) {
+      // Monochrome "EXECUTED" silhouette freeze!
+      ellip(0, -20 * s, 21 * s, 20 * s, '#2b2530', lw, '#ffffff');
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.max(10, Math.round(13 * s))}px Pretendard, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('집행!', 0, -20 * s);
+      ctx.restore();
+      return;
+    }
+
+    if (e.kind === 'armored' || e.kind === 'miniboss') {
+      const bodyCol = hit ? '#ffffff' : (e.kind === 'miniboss' ? '#8c52ff' : '#6c7a9c');
+      const accent = e.kind === 'miniboss' ? '#ffd93b' : '#ff5d6c';
+      // Chunky armored body
+      rRect(-19 * s, -42 * s, 38 * s, 38 * s, 12 * s, bodyCol, lw);
+      // Helmet crest
+      rRect(-6 * s, -52 * s, 12 * s, 12 * s, 4 * s, accent, lw);
+      // Visor slit
+      rRect(-13 * s, -32 * s, 26 * s, 10 * s, 5 * s, '#2b2030', lw * 0.8);
+      // Glowing angry eyes
+      circ(-5.5 * s, -27 * s, 3 * s, '#ff5d6c', 0);
+      circ(5.5 * s, -27 * s, 3 * s, '#ff5d6c', 0);
+      // Cute shield
+      rRect(-24 * s, -24 * s, 12 * s, 18 * s, 4 * s, '#d8e0ec', lw * 0.85);
+    } else {
+      // Cute bouncy Audit Slime
+      const bodyCol = hit ? '#ffffff' : '#ff6b81';
+      ctx.beginPath();
+      ctx.moveTo(-20 * s, -4 * s);
+      ctx.quadraticCurveTo(-22 * s, -34 * s, 0, -36 * s);
+      ctx.quadraticCurveTo(22 * s, -34 * s, 20 * s, -4 * s);
+      ctx.quadraticCurveTo(0, 2 * s, -20 * s, -4 * s);
+      ctx.closePath();
+      fillStroke(bodyCol, lw);
+
+      // Gloss highlight
+      ellip(-8 * s, -25 * s, 5 * s, 3 * s, 'rgba(255,255,255,0.55)', 0, null, -0.4);
+
+      // Cute angry eyes & blush
+      circ(-7 * s, -16 * s, 3.2 * s, '#3a2a2e', 0);
+      circ(7 * s, -16 * s, 3.2 * s, '#3a2a2e', 0);
+      circ(-8 * s, -17 * s, 1.2 * s, '#ffffff', 0);
+      circ(6 * s, -17 * s, 1.2 * s, '#ffffff', 0);
+      ellip(-12 * s, -12 * s, 3.5 * s, 2 * s, '#ff9eb0', 0);
+      ellip(12 * s, -12 * s, 3.5 * s, 2 * s, '#ff9eb0', 0);
+
+      // Angry brows
+      ctx.beginPath();
+      ctx.moveTo(-11 * s, -22 * s); ctx.lineTo(-4 * s, -19 * s);
+      ctx.moveTo(11 * s, -22 * s); ctx.lineTo(4 * s, -19 * s);
+      fillStroke(null, lw * 0.85);
+    }
+
+    // HP bar above enemy if damaged or armored/miniboss
+    if (e.hp < e.maxHp || e.kind !== 'slime') {
+      const bw = 36 * s, bh = 6 * s;
+      const ratio = clamp(e.hp / e.maxHp, 0, 1);
+      rRect(-bw / 2, -58 * s, bw, bh, 3 * s, '#3a2a2e', 1.5);
+      if (ratio > 0) rRect(-bw / 2 + 1, -58 * s + 1, (bw - 2) * ratio, bh - 2, 2 * s, '#ff5d6c', 0);
+    }
+
+    ctx.restore();
+  }
+
+  // Draw Cute Boss (Final Auditor - Giant Crowned Mecha-Owl)
+  function drawBoss(x, y, sc, b, t) {
+    const s = sc * 2.45;
+    const lw = Math.max(2, 2.8 * s);
+    const frozen = b.frozen > 0;
+    const hit = b.hitFlash > 0;
+    const bob = Math.sin(t * 4) * 6 * s;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ellip(0, 6 * s, 42 * s, 14 * s, 'rgba(74,52,40,0.28)', 0);
+    ctx.translate(0, -bob);
+
+    if (frozen) {
+      ellip(0, -34 * s, 36 * s, 38 * s, '#231c29', lw, '#ffffff');
+      ctx.fillStyle = '#ffd93b';
+      ctx.font = `900 ${Math.round(18 * s)}px Pretendard, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('집행 완료!', 0, -34 * s);
+      ctx.restore();
+      return;
+    }
+
+    // Animated wings
+    const flap = Math.sin(t * 7) * 0.22;
+    ctx.save();
+    ctx.translate(-32 * s, -34 * s); ctx.rotate(-0.2 + flap);
+    ellip(-10 * s, 0, 16 * s, 10 * s, hit ? '#fff' : '#5b4b7a', lw);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(32 * s, -34 * s); ctx.rotate(0.2 - flap);
+    ellip(10 * s, 0, 16 * s, 10 * s, hit ? '#fff' : '#5b4b7a', lw);
+    ctx.restore();
+
+    // Round body
+    ellip(0, -36 * s, 34 * s, 36 * s, hit ? '#ffffff' : '#6d598a', lw);
+    // Cream belly
+    ellip(0, -26 * s, 23 * s, 22 * s, hit ? '#ffffff' : '#fff3d6', lw * 0.8);
+
+    // Golden Crown
+    ctx.beginPath();
+    ctx.moveTo(-16 * s, -68 * s);
+    ctx.lineTo(-18 * s, -84 * s);
+    ctx.lineTo(-7 * s, -75 * s);
+    ctx.lineTo(0, -88 * s);
+    ctx.lineTo(7 * s, -75 * s);
+    ctx.lineTo(18 * s, -84 * s);
+    ctx.lineTo(16 * s, -68 * s);
+    ctx.closePath();
+    fillStroke('#ffd93b', lw);
+
+    // Big Expressive Eyes + Monocle
+    circ(-12 * s, -44 * s, 9 * s, '#ffffff', lw * 0.85);
+    circ(12 * s, -44 * s, 9 * s, '#ffffff', lw * 0.85);
+    circ(-11 * s, -44 * s, 4.5 * s, '#ff3b5c', 0);
+    circ(11 * s, -44 * s, 4.5 * s, '#ff3b5c', 0);
+    // Monocle rim
+    circ(12 * s, -44 * s, 11 * s, null, lw * 0.8, '#ffd93b');
+    // Beak
+    ctx.beginPath();
+    ctx.moveTo(-5 * s, -37 * s); ctx.lineTo(5 * s, -37 * s); ctx.lineTo(0, -29 * s); ctx.closePath();
+    fillStroke('#ff9f43', lw * 0.8);
+
+    ctx.restore();
+  }
+
+  // Draw Roadside Cute Props
+  function drawProp(x, y, sc, kind, th) {
+    const s = sc;
+    const lw = Math.max(1.2, 2.2 * s);
+    ctx.save();
+    ctx.translate(x, y);
+    if (kind === 'tree' || kind === 'pine') {
+      ellip(0, 2 * s, 18 * s, 6 * s, 'rgba(74,52,40,0.2)', 0);
+      rRect(-5 * s, -22 * s, 10 * s, 24 * s, 3 * s, '#b87d4b', lw);
+      if (kind === 'pine') {
+        for (let i = 0; i < 3; i++) {
+          const yy = -18 * s - i * 14 * s;
+          const ww = (22 - i * 4) * s;
+          ctx.beginPath();
+          ctx.moveTo(-ww, yy); ctx.lineTo(0, yy - 22 * s); ctx.lineTo(ww, yy); ctx.closePath();
+          fillStroke(i % 2 === 0 ? th.treeLeaf : th.treeDark, lw);
+        }
+      } else {
+        circ(-10 * s, -30 * s, 14 * s, th.treeDark, lw);
+        circ(10 * s, -30 * s, 14 * s, th.treeDark, lw);
+        circ(0, -38 * s, 17 * s, th.treeLeaf, lw);
+      }
+    } else if (kind === 'palm') {
+      ellip(0, 2 * s, 16 * s, 5 * s, 'rgba(74,52,40,0.2)', 0);
+      rRect(-4 * s, -38 * s, 8 * s, 40 * s, 3 * s, '#c98f52', lw);
+      for (let a = 0; a < 5; a++) {
+        const ang = -Math.PI + a * (Math.PI / 4);
+        ellip(Math.cos(ang) * 14 * s, -40 * s + Math.sin(ang) * 6 * s, 14 * s, 5 * s, th.treeLeaf, lw * 0.8, LINE, ang);
+      }
+    } else if (kind === 'bush') {
+      circ(-9 * s, -8 * s, 10 * s, th.treeDark, lw);
+      circ(9 * s, -8 * s, 10 * s, th.treeDark, lw);
+      circ(0, -13 * s, 12 * s, th.treeLeaf, lw);
+    } else if (kind === 'flower') {
+      circ(0, -10 * s, 4 * s, '#ffd93b', lw * 0.7);
+      for (let a = 0; a < 5; a++) {
+        const ang = (a / 5) * Math.PI * 2;
+        circ(Math.cos(ang) * 6 * s, -10 * s + Math.sin(ang) * 6 * s, 3.2 * s, '#ff8fc7', lw * 0.6);
+      }
+    } else if (kind === 'snowman') {
+      ellip(0, 2 * s, 14 * s, 5 * s, 'rgba(74,52,40,0.18)', 0);
+      circ(0, -10 * s, 12 * s, '#ffffff', lw);
+      circ(0, -26 * s, 9 * s, '#ffffff', lw);
+      circ(-3 * s, -28 * s, 1.5 * s, LINE, 0);
+      circ(3 * s, -28 * s, 1.5 * s, LINE, 0);
+      rRect(-7 * s, -19 * s, 14 * s, 4 * s, 2 * s, '#ff5d6c', lw * 0.7);
+    } else if (kind === 'parasol') {
+      rRect(-2 * s, -28 * s, 4 * s, 30 * s, 2 * s, '#c98f52', lw * 0.8);
+      ctx.beginPath();
+      ctx.arc(0, -24 * s, 18 * s, Math.PI, 0);
+      ctx.closePath();
+      fillStroke('#ff7f73', lw);
+    } else {
+      // Cute rock / fence / sign
+      rRect(-11 * s, -14 * s, 22 * s, 14 * s, 5 * s, '#d8c3a5', lw);
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     6. GAMEPLAY STATE & LEVEL GENERATOR
+     ========================================================================= */
+  const STAGE_LENGTH = 340;
+  const state = {
+    mode: 'title', // title | playing | victory | gameover
+    stage: 1,
+    time: 0,
+    dist: 0,
+    speed: 17,
+    playerX: 0,
+    targetX: 0,
+    camX: 0,
+    bend: 0,
+    squad: 3,
+    power: 16,
+    weapon: 'normal',
+    weaponTimer: 0,
+    fireRate: 6.2,
+    fireAcc: 0,
+    fever: 0,
+    feverT: 0,
+    combo: 0,
+    comboT: 0,
+    contracts: 0,
+    kills: 0,
+    shake: 0,
+    hitInvuln: 0,
+    gates: [],
+    crates: [],
+    hazards: [],
+    enemies: [],
+    bullets: [],
+    bossShots: [],
+    papers: [],
+    particles: [],
+    popups: [],
+    boss: null,
+    nextGateDist: 26,
+    nextWaveDist: 18,
+    nextCrateDist: 52,
+    nextHazDist: 75,
+    miniBossSpawned: false,
+  };
+
+  // DOM refs
+  const uiSquad = document.getElementById('uiSquad');
   const uiPower = document.getElementById('uiPower');
-  const uiMult = document.getElementById('uiMult');
   const uiContracts = document.getElementById('uiContracts');
   const uiStage = document.getElementById('uiStage');
   const uiDist = document.getElementById('uiDist');
   const uiProg = document.getElementById('uiProg');
+  const uiFever = document.getElementById('uiFever');
+  const uiFeverLbl = document.getElementById('uiFeverLbl');
+  const uiCombo = document.getElementById('uiCombo');
   const bossWrap = document.getElementById('bossWrap');
   const bossFill = document.getElementById('bossFill');
   const bossHpTxt = document.getElementById('bossHpTxt');
+  const bossName = document.getElementById('bossName');
+  const weaponBadge = document.getElementById('weaponBadge');
   const toastFeed = document.getElementById('toastFeed');
   const overlay = document.getElementById('overlay');
   const ovBadge = document.getElementById('ovBadge');
@@ -685,6 +919,8 @@
   const stPower = document.getElementById('stPower');
   const stContracts = document.getElementById('stContracts');
   const stKills = document.getElementById('stKills');
+  const shopWallet = document.getElementById('shopWallet');
+  const shopGrid = document.getElementById('shopGrid');
   const btnStart = document.getElementById('btnStart');
 
   function pushToast(text, cls = '') {
@@ -692,204 +928,269 @@
     el.className = 'toast ' + cls;
     el.textContent = text;
     toastFeed.appendChild(el);
-    setTimeout(() => el.remove(), 980);
+    setTimeout(() => el.remove(), 1080);
   }
 
-  const GATE_POOL = [
-    { title: '침묵 배율', val: '×2', theme: 'gold', apply: (s) => { s.mult = Math.min(s.mult * 2, 128); } },
-    { title: '범위 절제', val: '+35', theme: 'cyan', apply: (s) => { s.power += 35; s.spread = Math.min(s.spread + 1, 7); } },
-    { title: '집행관 소집', val: '+18', theme: 'cyan', apply: (s) => { s.power += 18; s.squad = Math.min(s.squad + 4, 28); } },
-    { title: '연사 가속', val: '×1.6', theme: 'gold', apply: (s) => { s.fireRate = Math.min(s.fireRate * 1.6, 18); } },
-    { title: '관통 심판', val: '+45', theme: 'cyan', apply: (s) => { s.power += 45; s.pierce = Math.min(s.pierce + 1, 4); } },
-    { title: '화력 증폭', val: '×1.5', theme: 'gold', apply: (s) => { s.power = Math.round(s.power * 1.5); } },
-    { title: '계약서 폭풍', val: '+28', theme: 'cyan', apply: (s) => { s.power += 28; s.contracts += 15; } },
-    { title: '감사 패널티', val: '-20', theme: 'red', apply: (s) => { s.power = Math.max(6, s.power - 20); } },
-    { title: '배율 감쇄', val: '÷2', theme: 'red', apply: (s) => { s.mult = Math.max(1, s.mult * 0.5); } },
-  ];
+  function addPopup(x, z, text, color = '#ffffff') {
+    state.popups.push({ x, z, yOff: 0, text, color, life: 0.75, maxLife: 0.75 });
+  }
 
-  const state = {
-    mode: 'title', // title | playing | victory | gameover
-    stage: 1,
-    time: 0,
-    dist: 0,
-    speed: 14.5,
-    playerX: 0,
-    targetX: 0,
-    power: 14,
-    mult: 1,
-    squad: 3,
-    spread: 1,
-    pierce: 1,
-    fireRate: 5.5,
-    fireAcc: 0,
-    contracts: 0,
-    kills: 0,
-    shake: 0,
-    gates: [],
-    enemies: [],
-    bullets: [],
-    papers: [],
-    boss: null,
-    nextGateZ: -26,
-    nextWaveZ: -16,
-  };
-
-  function cleanupGates() {
-    for (const g of state.gates) {
-      if (g.leftTex) gl.deleteTexture(g.leftTex);
-      if (g.rightTex) gl.deleteTexture(g.rightTex);
+  function addBurst(x, z, color, count = 8) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = rnd(1.8, 5.2);
+      state.particles.push({
+        x, z, yOff: rnd(10, 26),
+        vx: Math.cos(ang) * spd,
+        vy: rnd(30, 80),
+        color,
+        size: rnd(4, 8),
+        life: rnd(0.28, 0.55),
+        maxLife: 0.55,
+      });
     }
-    state.gates = [];
+  }
+
+  function renderShop() {
+    shopWallet.textContent = `보유: ${meta.wallet.toLocaleString()}장`;
+    shopGrid.innerHTML = '';
+    for (const def of UPGRADE_DEFS) {
+      const lv = meta.upgrades[def.key] || 0;
+      const maxed = lv >= def.maxLv;
+      const cost = upgradeCost(def);
+      const btn = document.createElement('button');
+      btn.className = 'up-btn';
+      btn.disabled = maxed || meta.wallet < cost;
+      btn.innerHTML = `
+        <div class="up-top">
+          <span class="up-name">${def.name} (${def.desc})</span>
+          <span class="up-lv">Lv.${lv}</span>
+        </div>
+        <div class="up-cost">${maxed ? 'MAX' : `📜 ${cost.toLocaleString()}장`}</div>
+      `;
+      btn.addEventListener('click', () => {
+        sfx.init();
+        if (maxed || meta.wallet < cost) return;
+        meta.wallet -= cost;
+        meta.upgrades[def.key] = lv + 1;
+        sfx.playCrate();
+        saveMeta();
+        renderShop();
+      });
+      shopGrid.appendChild(btn);
+    }
   }
 
   function spawnGatePair(z) {
-    // Pick two distinct options; ensure at least one is positive
-    const goodPool = GATE_POOL.filter(g => g.theme !== 'red');
-    const a = goodPool[Math.floor(Math.random() * goodPool.length)];
-    let b = GATE_POOL[Math.floor(Math.random() * GATE_POOL.length)];
-    if (b === a) b = goodPool[(goodPool.indexOf(a) + 1) % goodPool.length];
-    const swap = Math.random() < 0.5;
-    const left = swap ? b : a;
-    const right = swap ? a : b;
+    // Classic ad-game shootable gates! One side might start red (-N) and can be shot into blue (+N)!
+    const moving = state.stage >= 2 && Math.random() < 0.35;
+    const makeGate = (side, forceGood) => {
+      const r = Math.random();
+      let op, val, label;
+      if (!forceGood && r < 0.42) {
+        op = '+';
+        val = -rndi(4, 10 + state.stage * 2); // Shootable negative -> turns positive!
+        label = '분대 증원';
+      } else if (r < 0.72) {
+        op = '+';
+        val = rndi(3, 8 + state.stage);
+        label = '분대 증원';
+      } else if (r < 0.88) {
+        op = 'x';
+        val = 2;
+        label = '분대 배율';
+      } else {
+        op = 'pow';
+        val = rndi(8, 16 + state.stage * 4);
+        label = '화력 강화';
+      }
+      return {
+        side, // -1 left, 1 right
+        op, val, label,
+        hits: 0,
+        bounce: 0,
+      };
+    };
 
+    const leftGood = Math.random() < 0.5;
     state.gates.push({
       z,
       passed: false,
-      left, right,
-      leftTex: createGateTexture(left.title, left.val, left.theme),
-      rightTex: createGateTexture(right.title, right.val, right.theme),
+      moving,
+      movePh: Math.random() * Math.PI * 2,
+      left: makeGate(-1, leftGood),
+      right: makeGate(1, !leftGood),
     });
   }
 
-  function spawnEnemyWave(z) {
-    const count = 4 + Math.min(state.stage * 2, 8);
-    const baseHp = (18 + state.stage * 14) * (1 + state.dist / 120);
+  function spawnCrate(z) {
+    const types = ['spread', 'rapid', 'laser', 'squad'];
+    const reward = types[rndi(0, types.length - 1)];
+    const hp = Math.round((45 + state.stage * 28) * (1 + state.dist / 160));
+    state.crates.push({
+      x: rnd(-ROAD_HALF + 1.2, ROAD_HALF - 1.2),
+      z,
+      hp, maxHp: hp,
+      reward,
+      hitFlash: 0,
+    });
+  }
+
+  function spawnHazard(z) {
+    state.hazards.push({
+      x: rnd(-ROAD_HALF + 1.3, ROAD_HALF - 1.3),
+      z,
+      w: 1.9,
+      hit: false,
+    });
+  }
+
+  function spawnEnemyWave(z, isMiniBoss = false) {
+    if (isMiniBoss) {
+      const hp = Math.round((260 + state.stage * 160) * 1.4);
+      state.enemies.push({
+        x: 0, z,
+        hp, maxHp: hp,
+        scale: 1.55,
+        kind: 'miniboss',
+        frozen: 0, hitFlash: 0, seed: Math.random() * 10,
+      });
+      pushToast('⚔️ 중간 감사관 출현! 처치 시 대량 증원!', 'gold');
+      return;
+    }
+    const count = 4 + Math.min(state.stage * 2, 7);
+    const baseHp = (20 + state.stage * 14) * (1 + state.dist / 140);
     for (let i = 0; i < count; i++) {
       const col = (i % 4) - 1.5;
       const row = Math.floor(i / 4);
-      const armored = Math.random() < 0.22;
+      const armored = Math.random() < 0.25;
       state.enemies.push({
-        x: col * 1.85 + (Math.random() - 0.5) * 0.45,
-        z: z - row * 2.1,
-        hp: armored ? baseHp * 2.4 : baseHp,
-        maxHp: armored ? baseHp * 2.4 : baseHp,
-        scale: armored ? 1.15 : 0.78,
-        armored,
-        frozen: 0, // > 0 means silhouette-frozen before vanishing
-        dead: false,
+        x: col * 1.8 + rnd(-0.25, 0.25),
+        z: z + row * 2.2,
+        hp: armored ? baseHp * 2.2 : baseHp,
+        maxHp: armored ? baseHp * 2.2 : baseHp,
+        scale: armored ? 1.15 : 0.88,
+        kind: armored ? 'armored' : 'slime',
+        frozen: 0, hitFlash: 0, seed: Math.random() * 10,
       });
     }
   }
 
   function spawnBoss() {
-    const hp = 1600 * Math.pow(1.65, state.stage - 1);
+    const hp = Math.round(1400 * Math.pow(1.55, state.stage - 1));
     state.boss = {
-      x: 0,
-      z: -34,
-      hp,
-      maxHp: hp,
-      frozen: 0,
-      dead: false,
+      x: 0, z: 36,
+      hp, maxHp: hp,
+      frozen: 0, hitFlash: 0,
+      shootT: 1.4,
     };
+    bossName.textContent = `👑 최종 감사관 Lv.${state.stage}`;
     bossWrap.classList.add('active');
-    pushToast('최종 감사관 출현 // 처형 개시', 'bad');
+    pushToast('👑 최종 감사관 출현! 붉은 도장을 피하며 집중 사격!', 'bad');
   }
 
-  function spawnContracts(x, y, z, count) {
+  function spawnContracts(x, z, count) {
+    const bonus = 1 + (meta.upgrades.gold || 0) * 0.25;
     for (let i = 0; i < count; i++) {
       state.papers.push({
-        x, y, z,
-        vx: (Math.random() - 0.5) * 6.5,
-        vy: 3.2 + Math.random() * 3.5,
-        vz: (Math.random() - 0.5) * 4.0,
-        rot: Math.random() * 6.28,
+        x: x + rnd(-0.6, 0.6),
+        z: z + rnd(-0.6, 0.6),
+        yOff: rnd(14, 34),
+        vx: rnd(-3.5, 3.5),
+        vy: rnd(45, 85),
         age: 0,
-        gold: Math.random() < 0.35,
+        val: Math.max(1, Math.round((Math.random() < 0.3 ? 3 : 1) * bonus)),
+        gold: Math.random() < 0.3,
       });
     }
   }
 
   function resetGame(nextStage = false) {
-    cleanupGates();
-    if (!nextStage) state.stage = 1;
+    if (!nextStage) state.stage = meta.stage;
     state.dist = 0;
     state.playerX = 0;
     state.targetX = 0;
-    state.power = 14 + (state.stage - 1) * 8;
-    state.mult = 1;
-    state.squad = 3;
-    state.spread = 1;
-    state.pierce = 1;
-    state.fireRate = 5.5;
+    state.camX = 0;
+    state.bend = 0;
+    state.squad = 3 + (meta.upgrades.squad || 0);
+    state.power = Math.round((16 + (state.stage - 1) * 6) * (1 + (meta.upgrades.power || 0) * 0.2));
+    state.weapon = 'normal';
+    state.weaponTimer = 0;
+    state.fireRate = 6.2 * (1 + (meta.upgrades.rate || 0) * 0.12);
     state.fireAcc = 0;
+    state.fever = 0;
+    state.feverT = 0;
+    state.combo = 0;
+    state.comboT = 0;
     state.contracts = 0;
     state.kills = 0;
     state.shake = 0;
+    state.hitInvuln = 0;
+    state.gates = [];
+    state.crates = [];
+    state.hazards = [];
     state.enemies = [];
     state.bullets = [];
+    state.bossShots = [];
     state.papers = [];
+    state.particles = [];
+    state.popups = [];
     state.boss = null;
-    state.nextGateZ = -26;
-    state.nextWaveZ = -18;
-    bossWrap.classList.remove('active');
+    state.nextGateDist = 28;
+    state.nextWaveDist = 18;
+    state.nextCrateDist = 48;
+    state.nextHazDist = 72;
+    state.miniBossSpawned = false;
 
-    for (let i = 0; i < 4; i++) {
-      spawnGatePair(state.nextGateZ);
-      state.nextGateZ -= 32;
-    }
-    spawnEnemyWave(-18);
-    spawnEnemyWave(-38);
+    bossWrap.classList.remove('active');
+    weaponBadge.classList.remove('active');
+
+    // Pre-populate initial track
+    spawnGatePair(28);
+    spawnGatePair(62);
+    spawnEnemyWave(44, false);
 
     state.mode = 'playing';
     overlay.classList.add('hidden');
     updateHUD();
   }
 
-  let savedStage = 1;
-  function formatSector(n) {
-    return `SECTOR ${String(n).padStart(2, '0')}`;
-  }
-  function applyExecutorSave(d) {
-    if (!d || typeof d !== 'object') return;
-    const st = Math.max(1, Math.min(99, Math.trunc(Number(d.stage) || 1)));
-    savedStage = st;
-    if (state.mode === 'title') {
-      state.stage = savedStage;
-      uiStage.textContent = formatSector(savedStage);
-      btnStart.textContent = savedStage > 1 ? `${formatSector(savedStage)} 이어서 집행` : '집행 시작 (START)';
-    }
-  }
-  function computeExecutorScore(victory) {
+  function computeScore(victory) {
     return Math.max(
       0,
-      Math.round(state.power * state.mult) +
-        state.contracts * 50 +
-        state.kills * 25 +
-        (victory ? state.stage * 1000 : Math.max(0, state.stage - 1) * 500)
+      Math.round(state.power * state.squad * 2) +
+      state.contracts * 40 +
+      state.kills * 25 +
+      (victory ? state.stage * 1000 : Math.max(0, state.stage - 1) * 400)
     );
   }
 
   function showEndScreen(victory) {
     state.mode = victory ? 'victory' : 'gameover';
     bossWrap.classList.remove('active');
-    ovBadge.textContent = victory ? `${formatSector(state.stage)} CLEARED` : 'CONTRACT TERMINATED';
-    ovTitle.textContent = victory ? '집행 완료' : '집행 실패';
+    weaponBadge.classList.remove('active');
+
+    meta.wallet += state.contracts;
+    if (victory) {
+      meta.stage = Math.max(meta.stage, state.stage + 1);
+    }
+    saveMeta();
+    renderShop();
+
+    ovBadge.textContent = victory ? `STAGE ${String(state.stage).padStart(2, '0')} CLEAR!` : 'MISSION FAILED';
+    ovTitle.textContent = victory ? '🎉 집행 완료!' : '💦 분대 전멸...';
     ovDesc.innerHTML = victory
-      ? '최종 감사관을 침묵시키고 모든 계약서를 회수했습니다.<br/>다음 섹터로 진입해 더 높은 배율에 도전하세요.'
-      : '적 모놀리스에 의해 분대가 돌파당했습니다.<br/>게이트 조합을 최적화해 다시 집행하세요.';
+      ? '최종 감사관을 깔끔하게 제압했습니다!<br/>모은 계약서로 분대를 강화하고 다음 스테이지로 도전하세요.'
+      : '아쉽네요! 모은 계약서로 화력과 분대를 강화하면 훨씬 쉽게 돌파할 수 있어요.';
     ovStats.style.display = 'grid';
-    stPower.textContent = Math.round(state.power * state.mult).toLocaleString();
-    stContracts.textContent = state.contracts.toLocaleString();
+    stPower.textContent = Math.round(state.power * Math.sqrt(Math.max(1, state.squad))).toLocaleString();
+    stContracts.textContent = '+' + state.contracts.toLocaleString();
     stKills.textContent = state.kills.toLocaleString();
-    btnStart.textContent = victory ? `${formatSector(state.stage + 1)} 진입` : '다시 집행 (RETRY)';
+    btnStart.textContent = victory ? `STAGE ${String(state.stage + 1).padStart(2, '0')} 출발!` : '강화 후 다시 도전!';
     overlay.classList.remove('hidden');
 
     if (window.Neoburi) {
-      if (victory) {
-        savedStage = Math.max(savedStage, state.stage + 1);
-        window.Neoburi.save({ stage: savedStage }, 'default', { silent: true });
-      }
-      window.Neoburi.submitScore(computeExecutorScore(victory), {
+      window.Neoburi.submitScore(computeScore(victory), {
         stage: state.stage,
         kills: state.kills,
         contracts: state.contracts,
@@ -899,32 +1200,38 @@
   }
 
   function updateHUD() {
-    uiPower.textContent = Math.round(state.power * state.mult).toLocaleString();
-    uiMult.textContent = '×' + state.mult.toFixed(1);
+    const th = THEMES[(state.stage - 1) % THEMES.length];
+    uiSquad.textContent = state.squad.toLocaleString();
+    uiPower.textContent = Math.round(state.power * (1 + state.squad * 0.12)).toLocaleString();
     uiContracts.textContent = state.contracts.toLocaleString();
-    uiStage.textContent = formatSector(state.stage);
-    const pct = Math.min(100, Math.round((state.dist / STAGE_LENGTH) * 100));
+    uiStage.textContent = `STAGE ${String(state.stage).padStart(2, '0')} · ${th.name}`;
+    const pct = clamp(Math.round((state.dist / STAGE_LENGTH) * 100), 0, 100);
     uiDist.textContent = pct + '%';
     uiProg.style.width = pct + '%';
+
+    const fPct = state.feverT > 0 ? clamp((state.feverT / 6.0) * 100, 0, 100) : clamp(state.fever, 0, 100);
+    uiFever.style.width = fPct + '%';
+    uiFeverLbl.textContent = state.feverT > 0 ? '🔥 FEVER OVERDRIVE!' : 'FEVER';
+    uiCombo.textContent = `COMBO ${state.combo}`;
   }
 
   /* =========================================================================
-     5. INPUT HANDLING (Drag / Touch / Keyboard)
+     7. INPUT HANDLING (Pointer Drag + Keyboard)
      ========================================================================= */
   let dragging = false;
-  let lastPointerX = 0;
+  let lastPX = 0;
   const keys = { left: false, right: false };
 
   canvas.addEventListener('pointerdown', (e) => {
     dragging = true;
-    lastPointerX = e.clientX;
+    lastPX = e.clientX;
     sfx.init();
   });
   window.addEventListener('pointermove', (e) => {
     if (!dragging || state.mode !== 'playing') return;
-    const dx = e.clientX - lastPointerX;
-    lastPointerX = e.clientX;
-    state.targetX = Math.max(-TRACK_HALF_W + 0.65, Math.min(TRACK_HALF_W - 0.65, state.targetX + dx * 0.022));
+    const dx = e.clientX - lastPX;
+    lastPX = e.clientX;
+    state.targetX = clamp(state.targetX + dx * 0.022, -ROAD_HALF + 0.6, ROAD_HALF - 0.6);
   });
   window.addEventListener('pointerup', () => { dragging = false; });
   window.addEventListener('keydown', (e) => {
@@ -941,9 +1248,6 @@
     if (state.mode === 'victory') {
       state.stage++;
       resetGame(true);
-    } else if (state.mode === 'title' && savedStage > 1) {
-      state.stage = savedStage;
-      resetGame(true);
     } else {
       resetGame(false);
     }
@@ -952,374 +1256,713 @@
     sfx.init();
     resetGame(false);
   });
-
-  if (window.Neoburi) {
-    applyExecutorSave(window.Neoburi.loadLocal('default', 'silent-executor'));
-    window.Neoburi.init({
-      gameId: 'silent-executor',
-      position: 'bottom-right',
-      onSaveReset: () => applyExecutorSave({ stage: 1 }),
-    }).then(() => window.Neoburi.load('default', 'silent-executor')).then((d) => {
-      if (d) applyExecutorSave(d);
-    });
-  }
   document.getElementById('btnMute').addEventListener('click', (e) => {
     sfx.init();
     const on = sfx.toggleMute();
-    e.target.textContent = on ? 'SFX ON' : 'SFX OFF';
+    e.target.textContent = on ? '🔊 ON' : '🔇 OFF';
   });
 
+  // Load saved progress
+  try {
+    const raw = localStorage.getItem('silent_executor_save_v2');
+    if (raw) applySaveData(JSON.parse(raw));
+  } catch (e) {}
+  renderShop();
+
+  if (window.Neoburi) {
+    applySaveData(window.Neoburi.loadLocal('default', 'silent-executor'));
+    window.Neoburi.init({
+      gameId: 'silent-executor',
+      position: 'bottom-right',
+      onSaveReset: () => {
+        meta.stage = 1; meta.wallet = 0; meta.upgrades = { squad: 0, power: 0, rate: 0, gold: 0 };
+        renderShop(); updateHUD();
+      },
+    }).then(() => window.Neoburi.load('default', 'silent-executor')).then((d) => {
+      if (d) applySaveData(d);
+    });
+  }
+
   /* =========================================================================
-     6. UPDATE LOOP
+     8. UPDATE LOOP
      ========================================================================= */
+  function addFever(amt) {
+    if (state.feverT > 0) return;
+    state.fever = clamp(state.fever + amt, 0, 100);
+    if (state.fever >= 100) {
+      state.fever = 0;
+      state.feverT = 6.0;
+      state.shake = 0.35;
+      sfx.playFever();
+      pushToast('🔥 FEVER OVERDRIVE! 황금 관통 사격!', 'gold');
+    }
+  }
+
   function update(dt) {
     state.time += dt;
     if (state.mode !== 'playing') return;
 
-    sfx.updatePulse(dt, true);
+    const fever = state.feverT > 0;
+    if (fever) state.feverT = Math.max(0, state.feverT - dt);
+    if (state.comboT > 0) {
+      state.comboT -= dt;
+      if (state.comboT <= 0) state.combo = 0;
+    }
+    if (state.hitInvuln > 0) state.hitInvuln = Math.max(0, state.hitInvuln - dt);
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 3.2);
 
-    // Keyboard steering
-    if (keys.left) state.targetX -= 11.5 * dt;
-    if (keys.right) state.targetX += 11.5 * dt;
-    state.targetX = Math.max(-TRACK_HALF_W + 0.65, Math.min(TRACK_HALF_W - 0.65, state.targetX));
+    if (state.weaponTimer > 0) {
+      state.weaponTimer -= dt;
+      if (state.weaponTimer <= 0) {
+        state.weapon = 'normal';
+        weaponBadge.classList.remove('active');
+      } else {
+        const w = WEAPONS[state.weapon];
+        weaponBadge.textContent = `${w.icon} ${w.name} (${state.weaponTimer.toFixed(1)}s)`;
+      }
+    }
+
+    sfx.updateBGM(dt, true, fever);
+
+    // Steering
+    if (keys.left) state.targetX -= 12 * dt;
+    if (keys.right) state.targetX += 12 * dt;
+    state.targetX = clamp(state.targetX, -ROAD_HALF + 0.6, ROAD_HALF - 0.6);
     state.playerX += (state.targetX - state.playerX) * Math.min(1, dt * 16);
+    state.camX += (state.playerX * 0.38 - state.camX) * Math.min(1, dt * 8);
+    state.bend = Math.sin(state.dist * 0.018) * 0.55;
 
-    const advance = state.boss ? 0 : state.speed * dt;
-    state.dist += advance;
-    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 3.5);
+    const curSpeed = state.boss ? 0 : (fever ? state.speed * 1.25 : state.speed);
+    const adv = curSpeed * dt;
+    state.dist += adv;
 
-    // Spawn Boss at end of stage
+    // Spawning
+    if (!state.boss && state.dist < STAGE_LENGTH - 22) {
+      if (state.dist >= state.nextGateDist) {
+        state.nextGateDist += 34;
+        spawnGatePair(68);
+      }
+      if (!state.miniBossSpawned && state.dist >= STAGE_LENGTH * 0.48) {
+        state.miniBossSpawned = true;
+        spawnEnemyWave(62, true);
+      } else if (state.dist >= state.nextWaveDist) {
+        state.nextWaveDist += 22;
+        spawnEnemyWave(66, false);
+      }
+      if (state.dist >= state.nextCrateDist) {
+        state.nextCrateDist += 42;
+        spawnCrate(68);
+      }
+      if (state.stage >= 2 && state.dist >= state.nextHazDist) {
+        state.nextHazDist += 38;
+        spawnHazard(68);
+      }
+    }
+
     if (!state.boss && state.dist >= STAGE_LENGTH) {
       spawnBoss();
     }
 
-    // Auto-fire projectiles
-    state.fireAcc += dt * state.fireRate;
+    // Auto-fire
+    const wDef = WEAPONS[state.weapon];
+    const effRate = state.fireRate * wDef.rateMult * (fever ? 1.65 : 1.0);
+    state.fireAcc += dt * effRate;
     if (state.fireAcc >= 1) {
       state.fireAcc -= 1;
-      const dmg = (state.power * state.mult) / Math.max(1, state.spread * 0.65);
-      const count = state.spread;
+      const squadFactor = 1 + Math.min(state.squad, 40) * 0.14;
+      const dmg = state.power * squadFactor * wDef.dmgMult * (fever ? 1.5 : 1.0);
+      const count = wDef.spread + (fever ? 1 : 0);
       for (let i = 0; i < count; i++) {
-        const offset = (i - (count - 1) * 0.5) * 0.42;
+        const off = (i - (count - 1) * 0.5) * 0.48;
         state.bullets.push({
-          x: state.playerX + offset,
-          z: -1.1,
-          vz: -46,
+          x: state.playerX + off,
+          z: 2.2,
+          vz: 54,
           dmg,
-          pierce: state.pierce,
-          gold: state.mult >= 4,
+          pierce: wDef.pierce + (fever ? 2 : 0),
+          color: fever ? '#ffd93b' : wDef.color,
         });
       }
-      sfx.playShot(state.power * state.mult);
+      sfx.playShot(fever);
     }
 
     // Update Gates
     for (let i = state.gates.length - 1; i >= 0; i--) {
       const g = state.gates[i];
-      g.z += advance;
-      if (!g.passed && g.z >= -0.4) {
+      g.z -= adv;
+      if (g.left.bounce > 0) g.left.bounce = Math.max(0, g.left.bounce - dt * 6);
+      if (g.right.bounce > 0) g.right.bounce = Math.max(0, g.right.bounce - dt * 6);
+
+      if (!g.passed && g.z <= 1.2) {
         g.passed = true;
-        const chosen = state.playerX < 0 ? g.left : g.right;
-        chosen.apply(state);
-        const good = chosen.theme !== 'red';
-        sfx.playGate(good, state.mult);
-        state.shake = good ? 0.18 : 0.35;
-        pushToast(`${chosen.title} ${chosen.val}`, chosen.theme === 'red' ? 'bad' : (chosen.theme === 'gold' ? 'gold' : ''));
-        updateHUD();
+        const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.85 : 0;
+        const chosen = (state.playerX - shift) < 0 ? g.left : g.right;
+        let val = chosen.val;
+        if (fever && chosen.op === '+' && val < 0) val = Math.abs(val) + 4;
+
+        let good = true;
+        if (chosen.op === '+') {
+          state.squad = Math.max(1, state.squad + val);
+          good = val >= 0;
+          pushToast(`${chosen.label} ${val >= 0 ? '+' : ''}${val}`, good ? 'good' : 'bad');
+        } else if (chosen.op === 'x') {
+          state.squad = Math.min(180, state.squad * val);
+          pushToast(`${chosen.label} ×${val}!`, 'gold');
+        } else if (chosen.op === 'pow') {
+          state.power += val;
+          pushToast(`화력 강화 +${val}!`, 'gold');
+        }
+        sfx.playGate(good);
+        if (good) { addFever(14); addBurst(state.playerX, 1.5, '#6fe3c4', 10); }
+        else { state.shake = 0.25; }
       }
-      if (g.z > 8) {
-        if (g.leftTex) gl.deleteTexture(g.leftTex);
-        if (g.rightTex) gl.deleteTexture(g.rightTex);
-        state.gates.splice(i, 1);
-      }
-    }
-    if (!state.boss && state.dist < STAGE_LENGTH - 36) {
-      const farthest = state.gates.reduce((min, g) => Math.min(min, g.z), 0);
-      if (farthest > -88) {
-        spawnGatePair(farthest - 32);
-      }
+      if (g.z < -6) state.gates.splice(i, 1);
     }
 
-    // Spawn enemy waves
-    if (!state.boss && state.dist < STAGE_LENGTH - 18) {
-      state.nextWaveZ += advance;
-      if (state.nextWaveZ >= 0) {
-        state.nextWaveZ -= 17;
-        spawnEnemyWave(-54);
+    // Update Crates
+    for (let i = state.crates.length - 1; i >= 0; i--) {
+      const c = state.crates[i];
+      c.z -= adv;
+      if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - dt * 8);
+      if (c.z < -4) state.crates.splice(i, 1);
+    }
+
+    // Update Hazards
+    for (let i = state.hazards.length - 1; i >= 0; i--) {
+      const h = state.hazards[i];
+      h.z -= adv;
+      if (!h.hit && h.z < 1.6 && h.z > -0.6 && Math.abs(h.x - state.playerX) < h.w * 0.65) {
+        h.hit = true;
+        if (state.hitInvuln <= 0 && !fever) {
+          const loss = Math.max(1, Math.ceil(state.squad * 0.22));
+          state.squad = Math.max(0, state.squad - loss);
+          state.shake = 0.4;
+          state.hitInvuln = 0.6;
+          sfx.playHit();
+          addPopup(state.playerX, 1.5, `-${loss}명`, '#ff5d6c');
+          if (state.squad <= 0) { showEndScreen(false); return; }
+        }
       }
+      if (h.z < -5) state.hazards.splice(i, 1);
     }
 
     // Update Bullets
     for (let i = state.bullets.length - 1; i >= 0; i--) {
       const b = state.bullets[i];
       b.z += b.vz * dt;
-      let hit = false;
+      let remove = false;
 
-      // Check Boss
-      if (state.boss && !state.boss.dead && state.boss.frozen <= 0) {
-        if (Math.abs(b.z - state.boss.z) < 2.2 && Math.abs(b.x - state.boss.x) < 2.8) {
-          state.boss.hp -= b.dmg;
-          b.pierce--;
-          if (state.boss.hp <= 0) {
-            state.boss.hp = 0;
-            state.boss.frozen = 0.55;
-            state.shake = 0.65;
-            sfx.playExecute(true);
-            spawnContracts(state.boss.x, 2.2, state.boss.z, 26);
+      // 1. Shootable Gates!
+      for (const g of state.gates) {
+        if (g.passed) continue;
+        if (Math.abs(b.z - g.z) < 1.4) {
+          const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.85 : 0;
+          const side = (b.x - shift) < 0 ? g.left : g.right;
+          if (side.op === '+' || side.op === 'pow') {
+            side.hits++;
+            if (side.hits % 2 === 0) {
+              side.val += 1;
+              side.bounce = 1;
+              sfx.playGateTick(side.val);
+            }
+            remove = true;
+            break;
           }
-          if (b.pierce <= 0) hit = true;
         }
       }
 
-      // Check Enemies
-      if (!hit) {
+      // 2. Crates
+      if (!remove) {
+        for (let j = state.crates.length - 1; j >= 0; j--) {
+          const c = state.crates[j];
+          if (Math.abs(b.z - c.z) < 1.5 && Math.abs(b.x - c.x) < 1.15) {
+            c.hp -= b.dmg;
+            c.hitFlash = 1;
+            b.pierce--;
+            if (c.hp <= 0) {
+              sfx.playCrate();
+              addBurst(c.x, c.z, '#ffd93b', 12);
+              if (c.reward === 'squad') {
+                const add = 4 + state.stage;
+                state.squad += add;
+                pushToast(`📦 분대원 구출! +${add}명`, 'good');
+              } else {
+                state.weapon = c.reward;
+                state.weaponTimer = 9.0;
+                const w = WEAPONS[c.reward];
+                weaponBadge.textContent = `${w.icon} ${w.name} (9.0s)`;
+                weaponBadge.classList.add('active');
+                pushToast(`📦 ${w.icon} ${w.name} 획득!`, 'gold');
+              }
+              addFever(12);
+              state.crates.splice(j, 1);
+            }
+            if (b.pierce <= 0) { remove = true; break; }
+          }
+        }
+      }
+
+      // 3. Boss
+      if (!remove && state.boss && state.boss.frozen <= 0) {
+        const bs = state.boss;
+        if (Math.abs(b.z - bs.z) < 2.6 && Math.abs(b.x - bs.x) < 2.5) {
+          bs.hp -= b.dmg;
+          bs.hitFlash = 1;
+          b.pierce--;
+          if (bs.hp <= 0) {
+            bs.hp = 0;
+            bs.frozen = 0.75;
+            state.shake = 0.65;
+            sfx.playPop(true);
+            addBurst(bs.x, bs.z, '#ffd93b', 24);
+            spawnContracts(bs.x, bs.z, 22);
+          }
+          if (b.pierce <= 0) remove = true;
+        }
+      }
+
+      // 4. Enemies
+      if (!remove) {
         for (let j = 0; j < state.enemies.length; j++) {
           const e = state.enemies[j];
-          if (e.dead || e.frozen > 0) continue;
-          if (Math.abs(b.z - e.z) < 1.1 && Math.abs(b.x - e.x) < e.scale + 0.35) {
+          if (e.frozen > 0) continue;
+          if (Math.abs(b.z - e.z) < 1.4 && Math.abs(b.x - e.x) < e.scale + 0.55) {
             e.hp -= b.dmg;
+            e.hitFlash = 1;
             b.pierce--;
             if (e.hp <= 0) {
-              e.frozen = 0.22; // Silhouette freeze!
+              e.frozen = 0.22;
               state.kills++;
-              sfx.playExecute(false);
-              spawnContracts(e.x, 1.0, e.z, e.armored ? 4 : 2);
+              state.combo++;
+              state.comboT = 2.5;
+              addFever(e.kind === 'miniboss' ? 35 : 6);
+              sfx.playPop(e.kind === 'miniboss');
+              addBurst(e.x, e.z, '#ff8fc7', e.kind === 'miniboss' ? 18 : 7);
+              spawnContracts(e.x, e.z, e.kind === 'miniboss' ? 12 : (e.kind === 'armored' ? 4 : 2));
+              if (e.kind === 'miniboss') {
+                const rescue = 6 + state.stage * 2;
+                state.squad += rescue;
+                pushToast(`🎉 중간 감사관 처치! 분대 +${rescue}명!`, 'gold');
+              }
             }
-            if (b.pierce <= 0) { hit = true; break; }
+            if (b.pierce <= 0) { remove = true; break; }
           }
         }
       }
 
-      if (hit || b.z < -72) state.bullets.splice(i, 1);
+      if (remove || b.z > 74) state.bullets.splice(i, 1);
     }
 
     // Update Enemies
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
+      if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt * 8);
       if (e.frozen > 0) {
         e.frozen -= dt;
-        if (e.frozen <= 0) {
-          e.dead = true;
-          state.enemies.splice(i, 1);
+        if (e.frozen <= 0) state.enemies.splice(i, 1);
+        continue;
+      }
+      e.z -= (adv + 3.2 * dt);
+      if (e.z < 1.8 && e.z > -0.6 && Math.abs(e.x - state.playerX) < 1.3) {
+        if (state.hitInvuln <= 0 && !fever) {
+          const dmg = e.kind === 'miniboss' ? 5 : (e.kind === 'armored' ? 3 : 1);
+          state.squad = Math.max(0, state.squad - dmg);
+          state.shake = 0.35;
+          state.hitInvuln = 0.45;
+          sfx.playHit();
+          addPopup(state.playerX, 1.5, `-${dmg}명`, '#ff5d6c');
+          if (state.squad <= 0) { showEndScreen(false); return; }
+        }
+        e.frozen = 0.14;
+      }
+      if (e.z < -5) state.enemies.splice(i, 1);
+    }
+
+    // Update Boss & Boss Shots
+    if (state.boss) {
+      const bs = state.boss;
+      if (bs.hitFlash > 0) bs.hitFlash = Math.max(0, bs.hitFlash - dt * 8);
+      if (bs.frozen > 0) {
+        bs.frozen -= dt;
+        if (bs.frozen <= 0) { showEndScreen(true); return; }
+      } else {
+        bs.z = Math.max(12, bs.z - 2.6 * dt);
+        bs.x = Math.sin(state.time * 1.4) * 2.4;
+        bs.shootT -= dt;
+        if (bs.shootT <= 0) {
+          bs.shootT = Math.max(0.85, 1.7 - state.stage * 0.08);
+          state.bossShots.push({ x: bs.x, z: bs.z - 1.5, vz: 18 });
+        }
+        const ratio = clamp(bs.hp / bs.maxHp, 0, 1);
+        bossFill.style.width = (ratio * 100).toFixed(1) + '%';
+        bossHpTxt.textContent = Math.ceil(ratio * 100) + '%';
+      }
+    }
+
+    for (let i = state.bossShots.length - 1; i >= 0; i--) {
+      const s = state.bossShots[i];
+      s.z -= s.vz * dt;
+      if (s.z < 1.8 && s.z > -0.5 && Math.abs(s.x - state.playerX) < 1.2) {
+        state.bossShots.splice(i, 1);
+        if (state.hitInvuln <= 0 && !fever) {
+          const loss = Math.max(1, Math.ceil(state.squad * 0.18));
+          state.squad = Math.max(0, state.squad - loss);
+          state.shake = 0.35;
+          state.hitInvuln = 0.55;
+          sfx.playHit();
+          addPopup(state.playerX, 1.5, `-${loss}명`, '#ff5d6c');
+          if (state.squad <= 0) { showEndScreen(false); return; }
         }
         continue;
       }
-      e.z += (advance + 2.8 * dt);
-      if (e.z > -0.6 && e.z < 1.4 && Math.abs(e.x - state.playerX) < 1.25) {
-        // Player takes hit
-        state.power = Math.max(0, state.power - (e.armored ? 18 : 10));
-        state.shake = 0.45;
-        e.frozen = 0.12;
-        if (state.power <= 0) {
-          showEndScreen(false);
-          return;
-        }
-      }
-      if (e.z > 8) state.enemies.splice(i, 1);
+      if (s.z < -4) state.bossShots.splice(i, 1);
     }
 
-    // Update Boss
-    if (state.boss) {
-      const b = state.boss;
-      if (b.frozen > 0) {
-        b.frozen -= dt;
-        if (b.frozen <= 0) {
-          b.dead = true;
-          showEndScreen(true);
-          return;
-        }
-      } else {
-        b.z += 3.2 * dt;
-        b.x = Math.sin(state.time * 1.4) * 2.1;
-        const ratio = Math.max(0, b.hp / b.maxHp);
-        bossFill.style.width = (ratio * 100).toFixed(1) + '%';
-        bossHpTxt.textContent = Math.ceil(ratio * 100) + '%';
-        if (b.z >= -1.8) {
-          showEndScreen(false);
-          return;
-        }
-      }
-    }
-
-    // Update Floating Contract Papers (Magnetic Collection)
+    // Update Floating Contract Papers (Magnetic Pull)
     for (let i = state.papers.length - 1; i >= 0; i--) {
       const p = state.papers[i];
       p.age += dt;
-      p.rot += dt * 7.5;
-      if (p.age < 0.22) {
+      if (p.age < 0.25) {
         p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.z += p.vz * dt;
-        p.vy -= 9.8 * dt;
+        p.yOff += p.vy * dt;
+        p.vy -= 180 * dt;
       } else {
-        // Homing curve toward player
-        const dx = state.playerX - p.x;
-        const dy = 1.0 - p.y;
-        const dz = 0.0 - p.z;
         const pull = Math.min(1, dt * 11);
-        p.x += dx * pull;
-        p.y += dy * pull;
-        p.z += dz * pull;
-        if (Math.hypot(dx, dy, dz) < 0.85 || p.age > 1.3) {
-          state.contracts += p.gold ? 3 : 1;
+        p.x += (state.playerX - p.x) * pull;
+        p.z += (1.2 - p.z) * pull;
+        p.yOff += (22 - p.yOff) * pull;
+        if (Math.hypot(p.x - state.playerX, p.z - 1.2) < 0.9 || p.age > 1.2) {
+          state.contracts += p.val;
           sfx.playCollect();
           state.papers.splice(i, 1);
         }
       }
     }
 
+    // Update Particles & Popups
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.life -= dt;
+      pt.x += pt.vx * dt;
+      pt.yOff += pt.vy * dt;
+      pt.vy -= 180 * dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pp = state.popups[i];
+      pp.life -= dt;
+      pp.yOff += 42 * dt;
+      if (pp.life <= 0) state.popups.splice(i, 1);
+    }
+
     updateHUD();
   }
 
   /* =========================================================================
-     7. RENDER LOOP (WebGL2)
+     9. RENDER LOOP (Charming Pseudo-3D Storybook World)
      ========================================================================= */
-  const proj = Mat4.create();
-  const view = Mat4.create();
-  const vp = Mat4.create();
-  const model = Mat4.create();
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.floor(window.innerWidth * dpr);
-    const h = Math.floor(window.innerHeight * dpr);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w; canvas.height = h;
-      gl.viewport(0, 0, w, h);
-    }
-  }
-
-  function drawCube(tx, ty, tz, rx, ry, rz, sx, sy, sz, color, emissive = 0, freeze = 0) {
-    Mat4.fromTRS(model, tx, ty, tz, rx, ry, rz, sx, sy, sz);
-    gl.uniformMatrix4fv(litLoc.uModel, false, model);
-    gl.uniform4fv(litLoc.uColor, color);
-    gl.uniform1f(litLoc.uEmissive, emissive);
-    gl.uniform1f(litLoc.uFreeze, freeze);
-    gl.drawArrays(gl.TRIANGLES, 0, cubeMesh.count);
-  }
-
   function render() {
-    resize();
-    gl.clearColor(0.028, 0.035, 0.055, 1.0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
+    const th = THEMES[(state.stage - 1) % THEMES.length];
+    const sx = (Math.random() - 0.5) * state.shake * 14;
+    const sy = (Math.random() - 0.5) * state.shake * 14;
 
-    const aspect = canvas.width / Math.max(1, canvas.height);
-    Mat4.perspective(proj, 52 * Math.PI / 180, aspect, 0.2, 120);
+    ctx.save();
+    ctx.translate(sx, sy);
 
-    const sx = (Math.random() - 0.5) * state.shake * 0.45;
-    const sy = (Math.random() - 0.5) * state.shake * 0.45;
-    const camPos = [state.playerX * 0.35 + sx, 6.8 + sy, 10.2];
-    Mat4.lookAt(view, camPos, [state.playerX * 0.25, 1.2, -16], [0, 1, 0]);
-    Mat4.multiply(vp, proj, view);
+    // 1. Sky Gradient
+    const skyG = ctx.createLinearGradient(0, 0, 0, HY + 40);
+    skyG.addColorStop(0, th.sky1);
+    skyG.addColorStop(1, th.sky2);
+    ctx.fillStyle = skyG;
+    ctx.fillRect(-20, -20, W + 40, HY + 60);
 
-    // --- PASS 1: OPAQUE 3D MESHES ---
-    gl.useProgram(litProg);
-    gl.bindVertexArray(cubeMesh.vao);
-    gl.uniformMatrix4fv(litLoc.uVP, false, vp);
-    gl.uniform3fv(litLoc.uCamPos, camPos);
-    gl.disable(gl.BLEND);
-
-    // Track Bridge
-    drawCube(0, -0.35, -34, 0, 0, 0, TRACK_HALF_W * 2 + 0.6, 0.7, 96, [0.09, 0.11, 0.16, 1], 0);
-    // Center divider & glowing rails
-    drawCube(0, 0.02, -34, 0, 0, 0, 0.08, 0.04, 96, [0.24, 0.95, 1.0, 1], 0.45);
-    drawCube(-TRACK_HALF_W - 0.25, 0.18, -34, 0, 0, 0, 0.16, 0.36, 96, [0.16, 0.2, 0.3, 1], 0.1);
-    drawCube( TRACK_HALF_W + 0.25, 0.18, -34, 0, 0, 0, 0.16, 0.36, 96, [0.16, 0.2, 0.3, 1], 0.1);
-
-    // Scrolling speed ribs
-    const ribOffset = (state.dist % 6);
-    for (let z = -76; z <= 6; z += 6) {
-      const rz = z + ribOffset;
-      drawCube(0, 0.01, rz, 0, 0, 0, TRACK_HALF_W * 2, 0.02, 0.14, [0.18, 0.24, 0.36, 1], 0.15);
-      // Side monolith pillars
-      drawCube(-TRACK_HALF_W - 2.4, 2.5, rz, 0, 0, 0, 0.6, 5.5, 0.6, [0.07, 0.09, 0.14, 1], 0);
-      drawCube( TRACK_HALF_W + 2.4, 2.5, rz, 0, 0, 0, 0.6, 5.5, 0.6, [0.07, 0.09, 0.14, 1], 0);
+    // Cute fluffy clouds
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 260 + state.time * 12) % (W + 180)) - 90;
+      const cy = HY * 0.32 + (i % 2) * 32;
+      ellip(cx, cy, 42, 18, 'rgba(255,255,255,0.88)', 0);
+      ellip(cx - 20, cy + 5, 26, 14, 'rgba(255,255,255,0.88)', 0);
+      ellip(cx + 22, cy + 5, 28, 14, 'rgba(255,255,255,0.88)', 0);
     }
 
-    // Player Executor Squad
-    const visSquad = Math.min(state.squad, 18);
-    for (let i = 0; i < visSquad; i++) {
-      const ring = i === 0 ? 0 : Math.ceil(i / 6);
-      const ang = (i * 2.39996);
-      const r = ring * 0.48;
-      const px = state.playerX + Math.cos(ang) * r;
-      const pz = Math.sin(ang) * r * 0.7;
-      const bob = Math.sin(state.time * 12 + i) * 0.08;
-      // Sleek monochrome coat body + cyan visor
-      drawCube(px, 0.65 + bob, pz, 0, 0, 0, 0.42, 1.1, 0.36, [0.92, 0.94, 0.98, 1], 0.12);
-      drawCube(px, 1.32 + bob, pz, 0, 0, 0, 0.32, 0.28, 0.32, [0.08, 0.1, 0.14, 1], 0);
-      drawCube(px, 1.34 + bob, pz - 0.16, 0, 0, 0, 0.26, 0.08, 0.05, [0.24, 0.95, 1.0, 1], 0.85);
+    // Rolling background hills
+    ctx.fillStyle = th.hill1;
+    ctx.beginPath();
+    ctx.moveTo(-20, HY + 12);
+    for (let x = -20; x <= W + 40; x += 60) {
+      const h = Math.sin(x * 0.009 + state.dist * 0.005) * 26 + 18;
+      ctx.lineTo(x, HY - h);
+    }
+    ctx.lineTo(W + 40, HY + 40); ctx.lineTo(-20, HY + 40); ctx.closePath();
+    ctx.fill();
+
+    // 2. Ground & Pseudo-3D Striped Road
+    const SEG = 4;
+    const maxZ = 76;
+    const baseIdx = Math.floor(state.dist / SEG);
+    const frac = state.dist - baseIdx * SEG;
+
+    for (let i = Math.ceil(maxZ / SEG); i >= -1; i--) {
+      const zFar = i * SEG - frac;
+      const zNear = (i - 1) * SEG - frac;
+      if (zFar < -2) continue;
+      const pFar = { ...proj(0, zFar, state.camX, state.bend) };
+      const pNear = { ...proj(0, Math.max(-2, zNear), state.camX, state.bend) };
+      const band = (baseIdx + i) & 1;
+
+      // Grass band
+      ctx.fillStyle = band ? th.grass1 : th.grass2;
+      ctx.fillRect(-20, pFar.y - 1, W + 40, pNear.y - pFar.y + 2);
+
+      // Road quad
+      const rwFar = ROAD_HALF * PXU * pFar.s;
+      const rwNear = ROAD_HALF * PXU * pNear.s;
+      const cwFar = 0.42 * PXU * pFar.s;
+      const cwNear = 0.42 * PXU * pNear.s;
+
+      // Curbs
+      ctx.fillStyle = band ? th.curb1 : th.curb2;
+      ctx.beginPath();
+      ctx.moveTo(pFar.x - rwFar - cwFar, pFar.y);
+      ctx.lineTo(pFar.x + rwFar + cwFar, pFar.y);
+      ctx.lineTo(pNear.x + rwNear + cwNear, pNear.y);
+      ctx.lineTo(pNear.x - rwNear - cwNear, pNear.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Road surface
+      ctx.fillStyle = band ? th.road1 : th.road2;
+      ctx.beginPath();
+      ctx.moveTo(pFar.x - rwFar, pFar.y);
+      ctx.lineTo(pFar.x + rwFar, pFar.y);
+      ctx.lineTo(pNear.x + rwNear, pNear.y);
+      ctx.lineTo(pNear.x - rwNear, pNear.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Center dashed line
+      if (band) {
+        const dwFar = 0.11 * PXU * pFar.s;
+        const dwNear = 0.11 * PXU * pNear.s;
+        ctx.fillStyle = th.dash;
+        ctx.beginPath();
+        ctx.moveTo(pFar.x - dwFar, pFar.y);
+        ctx.lineTo(pFar.x + dwFar, pFar.y);
+        ctx.lineTo(pNear.x + dwNear, pNear.y);
+        ctx.lineTo(pNear.x - dwNear, pNear.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // 3. Collect Depth-Sorted Draw List (Back-to-Front)
+    const drawList = [];
+
+    // Roadside Props
+    for (let i = 0; i < 16; i++) {
+      const idx = baseIdx + i * 2;
+      const z = idx * SEG - state.dist;
+      if (z < -1 || z > 72) continue;
+      const kindL = th.props[Math.abs(idx) % th.props.length];
+      const kindR = th.props[Math.abs(idx + 3) % th.props.length];
+      drawList.push({ z, fn: () => {
+        const pL = proj(-ROAD_HALF - 1.8 - (idx % 2) * 0.7, z, state.camX, state.bend);
+        drawProp(pL.x, pL.y, pL.s * 1.15, kindL, th);
+        const pR = proj(ROAD_HALF + 1.8 + ((idx + 1) % 2) * 0.7, z, state.camX, state.bend);
+        drawProp(pR.x, pR.y, pR.s * 1.15, kindR, th);
+      }});
+    }
+
+    // Gates
+    for (const g of state.gates) {
+      if (g.z < -2 || g.z > 74) continue;
+      drawList.push({ z: g.z, fn: () => {
+        const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.85 : 0;
+        const fever = state.feverT > 0;
+        const drawHalf = (sideObj, cxWorld) => {
+          const p = proj(cxWorld, g.z, state.camX, state.bend);
+          const s = p.s;
+          const gw = (ROAD_HALF - 0.25) * PXU * s;
+          const gh = 112 * s * (1 + sideObj.bounce * 0.08);
+          const gx = p.x - gw * 0.5;
+          const gy = p.y - gh;
+
+          let val = sideObj.val;
+          if (fever && sideObj.op === '+' && val < 0) val = Math.abs(val) + 4;
+          const isBad = sideObj.op === '+' && val < 0;
+          const isGold = fever || sideObj.op === 'x' || sideObj.op === 'pow';
+          const fill = isGold ? 'rgba(255, 209, 82, 0.84)' : (isBad ? 'rgba(255, 93, 108, 0.84)' : 'rgba(77, 155, 255, 0.84)');
+          const postCol = isGold ? '#ff9f43' : (isBad ? '#d62839' : '#2474e5');
+
+          // Gate panel
+          rRect(gx, gy, gw, gh, 12 * s, fill, Math.max(1.5, 3 * s));
+          // Top header banner
+          rRect(gx + 4 * s, gy + 4 * s, gw - 8 * s, 26 * s, 7 * s, postCol, Math.max(1, 2 * s));
+
+          // Text
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `900 ${Math.max(8, Math.round(13 * s))}px Pretendard, sans-serif`;
+          ctx.fillText(sideObj.label, p.x, gy + 17 * s);
+
+          const txt = sideObj.op === 'x' ? `×${val}` : (val >= 0 ? `+${val}` : `${val}`);
+          ctx.font = `900 ${Math.max(12, Math.round(36 * s))}px Pretendard, sans-serif`;
+          ctx.lineWidth = Math.max(2, 4.5 * s);
+          ctx.strokeStyle = LINE;
+          ctx.strokeText(txt, p.x, gy + gh * 0.62);
+          ctx.fillText(txt, p.x, gy + gh * 0.62);
+        };
+        drawHalf(g.left, -ROAD_HALF * 0.5 + shift);
+        drawHalf(g.right, ROAD_HALF * 0.5 + shift);
+      }});
+    }
+
+    // Crates
+    for (const c of state.crates) {
+      if (c.z < -2 || c.z > 74) continue;
+      drawList.push({ z: c.z, fn: () => {
+        const p = proj(c.x, c.z, state.camX, state.bend);
+        const s = p.s;
+        const sz = 44 * s;
+        ellip(p.x, p.y + 2 * s, sz * 0.55, sz * 0.18, 'rgba(74,52,40,0.25)', 0);
+        rRect(p.x - sz * 0.5, p.y - sz, sz, sz, 9 * s, c.hitFlash > 0 ? '#ffffff' : '#e09f5a', Math.max(1.5, 2.8 * s));
+        rRect(p.x - sz * 0.36, p.y - sz * 0.86, sz * 0.72, sz * 0.72, 6 * s, '#f5c784', Math.max(1, 2 * s));
+        ctx.fillStyle = LINE;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const icon = c.reward === 'squad' ? '👥' : WEAPONS[c.reward].icon;
+        ctx.font = `900 ${Math.max(10, Math.round(18 * s))}px Pretendard, sans-serif`;
+        ctx.fillText(icon, p.x, p.y - sz * 0.58);
+        ctx.font = `900 ${Math.max(8, Math.round(12 * s))}px Pretendard, sans-serif`;
+        ctx.fillText(Math.ceil(c.hp), p.x, p.y - sz * 0.22);
+      }});
+    }
+
+    // Hazards (Cute striped roadblocks)
+    for (const h of state.hazards) {
+      if (h.z < -2 || h.z > 74) continue;
+      drawList.push({ z: h.z, fn: () => {
+        const p = proj(h.x, h.z, state.camX, state.bend);
+        const s = p.s;
+        const w = h.w * PXU * s;
+        const hh = 34 * s;
+        rRect(p.x - w * 0.5, p.y - hh, w, hh, 8 * s, '#ff5d6c', Math.max(1.5, 2.6 * s));
+        rRect(p.x - w * 0.42, p.y - hh * 0.75, w * 0.84, hh * 0.36, 4 * s, '#ffd93b', Math.max(1, 1.8 * s));
+        ctx.fillStyle = LINE;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `900 ${Math.max(8, Math.round(11 * s))}px Pretendard, sans-serif`;
+        ctx.fillText('⚠ 주의', p.x, p.y - hh * 0.56);
+      }});
     }
 
     // Enemies
     for (const e of state.enemies) {
-      const f = e.frozen > 0 ? 1.0 : 0.0;
-      const col = e.armored ? [0.16, 0.14, 0.22, 1] : [0.09, 0.1, 0.13, 1];
-      const bob = e.frozen > 0 ? 0 : Math.sin(state.time * 6 + e.x) * 0.08;
-      drawCube(e.x, e.scale * 0.9 + bob, e.z, 0, state.time * 0.6, 0, e.scale, e.scale * 1.8, e.scale, col, 0.05, f);
-      // Crimson core slit
-      if (f === 0) {
-        drawCube(e.x, e.scale * 1.15 + bob, e.z + e.scale * 0.52, 0, 0, 0, e.scale * 0.55, 0.14, 0.08, [1.0, 0.23, 0.36, 1], 0.9, 0);
-      }
+      if (e.z < -2 || e.z > 74) continue;
+      drawList.push({ z: e.z, fn: () => {
+        const p = proj(e.x, e.z, state.camX, state.bend);
+        drawEnemy(p.x, p.y, p.s * 1.15, e, state.time);
+      }});
     }
 
-    // Boss (Final Auditor)
+    // Boss
     if (state.boss) {
-      const b = state.boss;
-      const f = b.frozen > 0 ? 1.0 : 0.0;
-      drawCube(b.x, 2.6, b.z, 0, state.time * 0.4, 0, 3.2, 4.8, 2.4, [0.1, 0.09, 0.14, 1], 0.08, f);
-      drawCube(b.x, 3.2, b.z + 1.25, 0, 0, state.time * 1.2, 1.6, 1.6, 0.2, [1.0, 0.22, 0.36, 1], 0.9, f);
+      const bs = state.boss;
+      drawList.push({ z: bs.z, fn: () => {
+        const p = proj(bs.x, bs.z, state.camX, state.bend);
+        drawBoss(p.x, p.y, p.s, bs, state.time);
+      }});
     }
 
-    // Projectiles (Sleek Ink/Cyan/Gold Slashes)
+    // Boss Red Stamp Shots
+    for (const sObj of state.bossShots) {
+      drawList.push({ z: sObj.z, fn: () => {
+        const p = proj(sObj.x, sObj.z, state.camX, state.bend);
+        circ(p.x, p.y - 18 * p.s, 14 * p.s, '#ff3b5c', Math.max(1.5, 2.6 * p.s));
+        circ(p.x, p.y - 18 * p.s, 7 * p.s, '#ffd93b', 0);
+      }});
+    }
+
+    // Player Bullets
     for (const b of state.bullets) {
-      const col = b.gold ? [1.0, 0.82, 0.4, 1] : [0.3, 0.96, 1.0, 1];
-      drawCube(b.x, 0.95, b.z, 0, 0, 0, 0.14, 0.1, 1.35, col, 0.95);
+      drawList.push({ z: b.z, fn: () => {
+        const p = proj(b.x, b.z, state.camX, state.bend);
+        ellip(p.x, p.y - 20 * p.s, 6 * p.s, 13 * p.s, b.color, Math.max(1, 2 * p.s));
+      }});
     }
 
-    // Floating Contract Sheets (White & Gold Papers)
-    for (const p of state.papers) {
-      const col = p.gold ? [1.0, 0.85, 0.42, 1] : [0.97, 0.98, 1.0, 1];
-      drawCube(p.x, p.y, p.z, p.rot, p.rot * 0.7, p.rot * 0.4, 0.38, 0.03, 0.52, col, 0.65);
+    // Floating Contract Papers
+    for (const cp of state.papers) {
+      drawList.push({ z: cp.z, fn: () => {
+        const p = proj(cp.x, cp.z, state.camX, state.bend);
+        const s = p.s;
+        ctx.save();
+        ctx.translate(p.x, p.y - cp.yOff * s);
+        ctx.rotate(Math.sin(state.time * 10 + cp.age * 8) * 0.45);
+        rRect(-9 * s, -12 * s, 18 * s, 24 * s, 3 * s, cp.gold ? '#ffd93b' : '#fffdf8', Math.max(1.2, 2 * s));
+        ctx.restore();
+      }});
     }
 
-    // --- PASS 2: TRANSLUCENT GATES ---
-    gl.useProgram(gateProg);
-    gl.bindVertexArray(quadMesh.vao);
-    gl.uniformMatrix4fv(gateLoc.uVP, false, vp);
-    gl.uniform1f(gateLoc.uTime, state.time);
-    gl.uniform1i(gateLoc.uTex, 0);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.depthMask(false);
-
-    // Sort gates back-to-front
-    const sorted = [...state.gates].sort((a, b) => a.z - b.z);
-    for (const g of sorted) {
-      const tint = (t) => t === 'gold' ? [1.0, 0.82, 0.4] : (t === 'cyan' ? [0.24, 0.95, 1.0] : [1.0, 0.23, 0.36]);
-
-      // Left Gate
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, g.leftTex);
-      gl.uniform3fv(gateLoc.uTint, tint(g.left.theme));
-      Mat4.fromTRS(model, -TRACK_HALF_W * 0.5, 1.55, g.z, 0, 0, 0, TRACK_HALF_W - 0.16, 3.0, 1);
-      gl.uniformMatrix4fv(gateLoc.uModel, false, model);
-      gl.drawArrays(gl.TRIANGLES, 0, quadMesh.count);
-
-      // Right Gate
-      gl.bindTexture(gl.TEXTURE_2D, g.rightTex);
-      gl.uniform3fv(gateLoc.uTint, tint(g.right.theme));
-      Mat4.fromTRS(model, TRACK_HALF_W * 0.5, 1.55, g.z, 0, 0, 0, TRACK_HALF_W - 0.16, 3.0, 1);
-      gl.uniformMatrix4fv(gateLoc.uModel, false, model);
-      gl.drawArrays(gl.TRIANGLES, 0, quadMesh.count);
+    // Player Chibi Squad
+    const visSquad = Math.min(state.squad, 22);
+    const wCol = WEAPONS[state.weapon].color;
+    const fever = state.feverT > 0;
+    for (let i = 0; i < visSquad; i++) {
+      const ring = i === 0 ? 0 : Math.ceil(i / 6);
+      const ang = i * 2.39996;
+      const r = ring * 0.52;
+      const px = state.playerX + Math.cos(ang) * r;
+      const pz = 1.2 + Math.sin(ang) * r * 0.55;
+      drawList.push({ z: pz, fn: () => {
+        const p = proj(px, pz, state.camX, state.bend);
+        drawChibiExecutor(p.x, p.y, p.s * 1.12, state.time, i * 0.9, wCol, fever);
+      }});
     }
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
+
+    // Sort back-to-front (largest z first) and draw!
+    drawList.sort((a, b) => b.z - a.z);
+    for (const item of drawList) item.fn();
+
+    // Squad Count Floating Pill above Player
+    if (state.mode === 'playing') {
+      const p = proj(state.playerX, 1.2, state.camX, state.bend);
+      const bx = p.x, by = p.y - 76 * p.s;
+      rRect(bx - 28, by - 14, 56, 26, 13, fever ? '#ffd93b' : '#fff7e6', 2.8);
+      ctx.fillStyle = LINE;
+      ctx.font = '900 14px Pretendard, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(`👥 ${state.squad}`, bx, by - 1);
+    }
+
+    // Particles
+    for (const pt of state.particles) {
+      const p = proj(pt.x, pt.z, state.camX, state.bend);
+      ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+      circ(p.x, p.y - pt.yOff * p.s, pt.size * p.s, pt.color, 1.5);
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating Damage/Status Popups
+    for (const pp of state.popups) {
+      const p = proj(pp.x, pp.z, state.camX, state.bend);
+      ctx.globalAlpha = clamp(pp.life / pp.maxLife, 0, 1);
+      ctx.font = '900 18px Pretendard, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = LINE;
+      ctx.strokeText(pp.text, p.x, p.y - 50 - pp.yOff);
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, p.x, p.y - 50 - pp.yOff);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
   }
 
   /* =========================================================================
-     8. MAIN RAF LOOP
+     10. MAIN RAF LOOP
      ========================================================================= */
   let lastTs = performance.now();
   function frame(ts) {
