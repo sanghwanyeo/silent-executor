@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>SILENT EXECUTOR // 침묵의 집행자</title>
+<title>꼬마 집행대 // TINY SQUAD RUSH</title>
 <style>
   :root {
     --line: #4a3428;
@@ -100,9 +100,16 @@
   }
   .icon-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(74, 52, 40, 0.35); }
 
+  .hud-top-stack {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .hud-bottom-stack {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+
   .boss-bar-wrap {
-    position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
-    width: min(400px, 86vw);
+    align-self: center;
+    width: min(400px, 100%);
     background: var(--cream); border: 3px solid var(--line);
     box-shadow: 0 5px 0 rgba(74, 52, 40, 0.38);
     padding: 8px 12px; border-radius: 16px;
@@ -124,7 +131,6 @@
   }
 
   .weapon-badge {
-    position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
     background: var(--cream); border: 3px solid var(--line);
     box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
     padding: 5px 14px; border-radius: 99px;
@@ -135,7 +141,7 @@
   .weapon-badge.active { display: inline-flex; align-items: center; gap: 6px; }
 
   .toast-feed {
-    position: fixed; top: 150px; left: 50%; transform: translateX(-50%);
+    position: relative; align-self: center; height: 0; overflow: visible;
     display: flex; flex-direction: column; align-items: center; gap: 6px;
     pointer-events: none; z-index: 15;
   }
@@ -158,7 +164,7 @@
   }
 
   .hud-bottom {
-    display: flex; justify-content: center; align-items: center;
+    display: flex; justify-content: center; align-items: center; text-align: center;
     font-size: 12px; font-weight: 800; color: var(--cream);
     text-shadow: 0 2px 0 var(--line), 1px 0 0 var(--line), -1px 0 0 var(--line), 0 -1px 0 var(--line);
   }
@@ -212,9 +218,20 @@
     border-radius: 16px; padding: 10px; margin-bottom: 14px; text-align: left;
   }
   .shop-head {
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
     font-size: 12px; font-weight: 900; color: var(--ink); margin-bottom: 8px;
   }
+  .shop-wallet-wrap {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .reset-btn {
+    background: #fff3f4; border: 2px solid #d62839; color: #c92032;
+    padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 900;
+    cursor: pointer; pointer-events: auto; line-height: 1.3;
+    transition: transform 0.08s, background 0.12s;
+  }
+  .reset-btn:hover { background: #ffe3e6; }
+  .reset-btn:active { transform: translateY(1px); }
   .shop-grid {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
   }
@@ -250,65 +267,69 @@
 <canvas id="game"></canvas>
 
 <div class="hud">
-  <div class="hud-top">
-    <div class="stat-cluster">
-      <div class="pill">
-        <span class="lbl">분대원</span>
-        <span class="val blue" id="uiSquad">3</span>
+  <div class="hud-top-stack">
+    <div class="hud-top">
+      <div class="stat-cluster">
+        <div class="pill">
+          <span class="lbl">분대원</span>
+          <span class="val blue" id="uiSquad">3</span>
+        </div>
+        <div class="pill">
+          <span class="lbl">집행 화력</span>
+          <span class="val" id="uiPower">18</span>
+        </div>
+        <div class="pill">
+          <span class="lbl">계약서</span>
+          <span class="val gold" id="uiContracts">0</span>
+        </div>
       </div>
-      <div class="pill">
-        <span class="lbl">집행 화력</span>
-        <span class="val" id="uiPower">18</span>
+
+      <div class="center-bars">
+        <div class="bar-box">
+          <div class="bar-head">
+            <span id="uiStage">STAGE 01 · 햇살 초원</span>
+            <span id="uiDist">0%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="uiProg"></div></div>
+        </div>
+        <div class="bar-box" style="padding:4px 10px;">
+          <div class="bar-head" style="margin-bottom:3px;">
+            <span id="uiFeverLbl">FEVER</span>
+            <span id="uiCombo">COMBO 0</span>
+          </div>
+          <div class="bar-track" style="height:7px;"><div class="bar-fill fever" id="uiFever"></div></div>
+        </div>
       </div>
-      <div class="pill">
-        <span class="lbl">계약서</span>
-        <span class="val gold" id="uiContracts">0</span>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="btnMute">🔊 ON</button>
+        <button class="icon-btn" id="btnRestart">↻</button>
       </div>
     </div>
 
-    <div class="center-bars">
-      <div class="bar-box">
-        <div class="bar-head">
-          <span id="uiStage">STAGE 01 · 햇살 초원</span>
-          <span id="uiDist">0%</span>
-        </div>
-        <div class="bar-track"><div class="bar-fill" id="uiProg"></div></div>
+    <div class="boss-bar-wrap" id="bossWrap">
+      <div class="boss-head">
+        <span id="bossName">👑 최종 감사관</span>
+        <span id="bossHpTxt">100%</span>
       </div>
-      <div class="bar-box" style="padding:4px 10px;">
-        <div class="bar-head" style="margin-bottom:3px;">
-          <span id="uiFeverLbl">FEVER</span>
-          <span id="uiCombo">COMBO 0</span>
-        </div>
-        <div class="bar-track" style="height:7px;"><div class="bar-fill fever" id="uiFever"></div></div>
-      </div>
+      <div class="boss-track"><div class="boss-fill" id="bossFill"></div></div>
     </div>
 
-    <div class="hud-actions">
-      <button class="icon-btn" id="btnMute">🔊 ON</button>
-      <button class="icon-btn" id="btnRestart">↻</button>
-    </div>
+    <div class="toast-feed" id="toastFeed"></div>
   </div>
 
-  <div class="hud-bottom">
-    좌우 드래그 · A/D · ←/→ — 게이트를 쏴서 업그레이드하고 보급 상자를 부수세요!
+  <div class="hud-bottom-stack">
+    <div class="weapon-badge" id="weaponBadge">⚡ 기본 블래스터</div>
+    <div class="hud-bottom">
+      좌우 드래그 · A/D · ←/→ — 게이트를 쏴서 강화하세요!
+    </div>
   </div>
 </div>
-
-<div class="boss-bar-wrap" id="bossWrap">
-  <div class="boss-head">
-    <span id="bossName">👑 최종 감사관</span>
-    <span id="bossHpTxt">100%</span>
-  </div>
-  <div class="boss-track"><div class="boss-fill" id="bossFill"></div></div>
-</div>
-
-<div class="weapon-badge" id="weaponBadge">⚡ 기본 블래스터</div>
-<div class="toast-feed" id="toastFeed"></div>
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <div class="badge" id="ovBadge">CHIBI GATE RUNNER · ACTION</div>
-    <h1 id="ovTitle">침묵의 집행자</h1>
+    <div class="badge" id="ovBadge">TINY SQUAD RUSH · GATE RUNNER</div>
+    <h1 id="ovTitle">꼬마 집행대</h1>
     <p id="ovDesc">
       빨간 게이트도 <b>총으로 쏘면 파란 게이트로 강화</b>됩니다!<br/>
       보급 상자를 부숴 특수 무기를 얻고, 피버 모드로 최종 감사관을 제압하세요.
@@ -322,7 +343,10 @@
     <div class="shop-wrap">
       <div class="shop-head">
         <span>📜 계약서 영구 강화</span>
-        <span id="shopWallet" style="color:#c47400;">보유: 0장</span>
+        <span class="shop-wallet-wrap">
+          <span id="shopWallet" style="color:#c47400;">보유: 0장</span>
+          <button class="reset-btn" id="btnResetSave" type="button">초기화</button>
+        </span>
       </div>
       <div class="shop-grid" id="shopGrid"></div>
     </div>
@@ -508,15 +532,15 @@
   }
 
   function saveMeta() {
-    const data = { stage: meta.stage, wallet: meta.wallet, upgrades: meta.upgrades };
-    try { localStorage.setItem('silent_executor_save_v2', JSON.stringify(data)); } catch (e) {}
+    const data = { ver: 3, stage: meta.stage, wallet: meta.wallet, upgrades: meta.upgrades };
+    try { localStorage.setItem('tiny_squad_save_v3', JSON.stringify(data)); } catch (e) {}
     if (window.Neoburi) {
       window.Neoburi.save(data, 'default', { silent: true });
     }
   }
 
   function applySaveData(d) {
-    if (!d || typeof d !== 'object') return;
+    if (!d || typeof d !== 'object' || d.ver !== 3) return;
     meta.stage = Math.max(1, Math.min(99, Math.trunc(Number(d.stage) || 1)));
     if (typeof d.wallet === 'number' && !Number.isNaN(d.wallet)) meta.wallet = Math.max(0, Math.floor(d.wallet));
     if (d.upgrades && typeof d.upgrades === 'object') {
@@ -1084,6 +1108,10 @@
       frozen: 0, hitFlash: 0,
       shootT: 1.4,
     };
+    state.gates = [];
+    state.crates = [];
+    state.hazards = [];
+    state.enemies = state.enemies.filter(e => e.z > 1.8 && e.z < 26);
     bossName.textContent = `👑 최종 감사관 Lv.${state.stage}`;
     bossWrap.classList.add('active');
     pushToast('👑 최종 감사관 출현! 붉은 도장을 피하며 집중 사격!', 'bad');
@@ -1264,9 +1292,43 @@
     e.target.textContent = on ? '🔊 ON' : '🔇 OFF';
   });
 
-  // Load saved progress
+  function resetLocalMetaState() {
+    meta.stage = 1;
+    meta.wallet = 0;
+    meta.upgrades = { squad: 0, power: 0, rate: 0, gold: 0 };
+    try {
+      localStorage.removeItem('silent_executor_save_v2');
+      localStorage.removeItem('tiny_squad_save_v3');
+      localStorage.removeItem('neoburi:best:silent-executor');
+    } catch (e) {}
+    if (state.mode !== 'playing') {
+      state.mode = 'title';
+      state.stage = 1;
+      btnStart.textContent = '집행 개시! (START)';
+    }
+    renderShop();
+    updateHUD();
+  }
+
+  document.getElementById('btnResetSave').addEventListener('click', async () => {
+    sfx.init();
+    if (!window.confirm('저장된 스테이지와 강화 내역을 모두 초기화할까요?')) return;
+    if (window.Neoburi && typeof window.Neoburi.clearSave === 'function') {
+      try { await window.Neoburi.clearSave('default', 'silent-executor'); } catch (e) {}
+    }
+    resetLocalMetaState();
+    pushToast('🗑️ 저장 데이터가 초기화되었습니다', 'bad');
+  });
+
+  // One-time v3 migration & load saved progress
   try {
-    const raw = localStorage.getItem('silent_executor_save_v2');
+    if (!localStorage.getItem('tiny_squad_v3_migrated')) {
+      localStorage.removeItem('silent_executor_save_v2');
+      localStorage.removeItem('neoburi:save:silent-executor:default');
+      localStorage.removeItem('neoburi:best:silent-executor');
+      localStorage.setItem('tiny_squad_v3_migrated', '1');
+    }
+    const raw = localStorage.getItem('tiny_squad_save_v3');
     if (raw) applySaveData(JSON.parse(raw));
   } catch (e) {}
   renderShop();
@@ -1276,12 +1338,13 @@
     window.Neoburi.init({
       gameId: 'silent-executor',
       position: 'bottom-right',
-      onSaveReset: () => {
-        meta.stage = 1; meta.wallet = 0; meta.upgrades = { squad: 0, power: 0, rate: 0, gold: 0 };
-        renderShop(); updateHUD();
-      },
+      onSaveReset: () => resetLocalMetaState(),
     }).then(() => window.Neoburi.load('default', 'silent-executor')).then((d) => {
-      if (d) applySaveData(d);
+      if (d && d.ver !== 3) {
+        window.Neoburi.clearSave('default', 'silent-executor');
+      } else if (d) {
+        applySaveData(d);
+      }
     });
   }
 
@@ -1341,7 +1404,7 @@
     state.dist += adv;
 
     // Spawning
-    if (!state.boss && state.dist < STAGE_LENGTH - 22) {
+    if (!state.boss && state.dist < STAGE_LENGTH - 70) {
       if (state.dist >= state.nextGateDist) {
         state.nextGateDist += 34;
         spawnGatePair(68);
@@ -1397,7 +1460,7 @@
       if (g.left.bounce > 0) g.left.bounce = Math.max(0, g.left.bounce - dt * 6);
       if (g.right.bounce > 0) g.right.bounce = Math.max(0, g.right.bounce - dt * 6);
 
-      if (!g.passed && g.z <= 1.2) {
+      if (!g.passed && g.z <= 1.85) {
         g.passed = true;
         const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.85 : 0;
         const chosen = (state.playerX - shift) < 0 ? g.left : g.right;
@@ -1420,7 +1483,7 @@
         if (good) { addFever(14); addBurst(state.playerX, 1.5, '#6fe3c4', 10); }
         else { state.shake = 0.25; }
       }
-      if (g.z < -6) state.gates.splice(i, 1);
+      if (g.passed || g.z < 0) state.gates.splice(i, 1);
     }
 
     // Update Crates
@@ -1428,14 +1491,14 @@
       const c = state.crates[i];
       c.z -= adv;
       if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - dt * 8);
-      if (c.z < -4) state.crates.splice(i, 1);
+      if (c.z < 1.6) state.crates.splice(i, 1);
     }
 
     // Update Hazards
     for (let i = state.hazards.length - 1; i >= 0; i--) {
       const h = state.hazards[i];
       h.z -= adv;
-      if (!h.hit && h.z < 1.6 && h.z > -0.6 && Math.abs(h.x - state.playerX) < h.w * 0.65) {
+      if (!h.hit && h.z <= 1.9 && h.z >= 1.0 && Math.abs(h.x - state.playerX) < h.w * 0.65) {
         h.hit = true;
         if (state.hitInvuln <= 0 && !fever) {
           const loss = Math.max(1, Math.ceil(state.squad * 0.22));
@@ -1447,7 +1510,7 @@
           if (state.squad <= 0) { showEndScreen(false); return; }
         }
       }
-      if (h.z < -5) state.hazards.splice(i, 1);
+      if (h.z < 1.0) state.hazards.splice(i, 1);
     }
 
     // Update Bullets
@@ -1567,7 +1630,7 @@
         continue;
       }
       e.z -= (adv + 3.2 * dt);
-      if (e.z < 1.8 && e.z > -0.6 && Math.abs(e.x - state.playerX) < 1.3) {
+      if (e.z <= 1.9 && e.z >= 0.9 && Math.abs(e.x - state.playerX) < 1.3) {
         if (state.hitInvuln <= 0 && !fever) {
           const dmg = e.kind === 'miniboss' ? 5 : (e.kind === 'armored' ? 3 : 1);
           state.squad = Math.max(0, state.squad - dmg);
@@ -1579,7 +1642,7 @@
         }
         e.frozen = 0.14;
       }
-      if (e.z < -5) state.enemies.splice(i, 1);
+      if (e.z < 1.0) state.enemies.splice(i, 1);
     }
 
     // Update Boss & Boss Shots
@@ -1606,7 +1669,7 @@
     for (let i = state.bossShots.length - 1; i >= 0; i--) {
       const s = state.bossShots[i];
       s.z -= s.vz * dt;
-      if (s.z < 1.8 && s.z > -0.5 && Math.abs(s.x - state.playerX) < 1.2) {
+      if (s.z <= 1.9 && s.z >= 0.8 && Math.abs(s.x - state.playerX) < 1.2) {
         state.bossShots.splice(i, 1);
         if (state.hitInvuln <= 0 && !fever) {
           const loss = Math.max(1, Math.ceil(state.squad * 0.18));
@@ -1619,7 +1682,7 @@
         }
         continue;
       }
-      if (s.z < -4) state.bossShots.splice(i, 1);
+      if (s.z < 0.8) state.bossShots.splice(i, 1);
     }
 
     // Update Floating Contract Papers (Magnetic Pull)
@@ -1760,27 +1823,25 @@
       }
     }
 
+    // 2.5 Roadside Props (drawn before entities so they never occlude squad or gates)
+    for (let i = 15; i >= 0; i--) {
+      const idx = baseIdx + i * 2;
+      const z = idx * SEG - state.dist;
+      if (z < 3.0 || z > 72) continue;
+      const kindL = th.props[Math.abs(idx) % th.props.length];
+      const kindR = th.props[Math.abs(idx + 3) % th.props.length];
+      const pL = proj(-ROAD_HALF - 1.8 - (idx % 2) * 0.7, z, state.camX, state.bend);
+      drawProp(pL.x, pL.y, pL.s * 1.15, kindL, th);
+      const pR = proj(ROAD_HALF + 1.8 + ((idx + 1) % 2) * 0.7, z, state.camX, state.bend);
+      drawProp(pR.x, pR.y, pR.s * 1.15, kindR, th);
+    }
+
     // 3. Collect Depth-Sorted Draw List (Back-to-Front)
     const drawList = [];
 
-    // Roadside Props
-    for (let i = 0; i < 16; i++) {
-      const idx = baseIdx + i * 2;
-      const z = idx * SEG - state.dist;
-      if (z < -1 || z > 72) continue;
-      const kindL = th.props[Math.abs(idx) % th.props.length];
-      const kindR = th.props[Math.abs(idx + 3) % th.props.length];
-      drawList.push({ z, fn: () => {
-        const pL = proj(-ROAD_HALF - 1.8 - (idx % 2) * 0.7, z, state.camX, state.bend);
-        drawProp(pL.x, pL.y, pL.s * 1.15, kindL, th);
-        const pR = proj(ROAD_HALF + 1.8 + ((idx + 1) % 2) * 0.7, z, state.camX, state.bend);
-        drawProp(pR.x, pR.y, pR.s * 1.15, kindR, th);
-      }});
-    }
-
     // Gates
     for (const g of state.gates) {
-      if (g.z < -2 || g.z > 74) continue;
+      if (g.passed || g.z <= 1.85 || g.z > 74) continue;
       drawList.push({ z: g.z, fn: () => {
         const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.85 : 0;
         const fever = state.feverT > 0;
@@ -1825,7 +1886,7 @@
 
     // Crates
     for (const c of state.crates) {
-      if (c.z < -2 || c.z > 74) continue;
+      if (c.z <= 1.85 || c.z > 74) continue;
       drawList.push({ z: c.z, fn: () => {
         const p = proj(c.x, c.z, state.camX, state.bend);
         const s = p.s;
@@ -1846,7 +1907,7 @@
 
     // Hazards (Cute striped roadblocks)
     for (const h of state.hazards) {
-      if (h.z < -2 || h.z > 74) continue;
+      if (h.hit || h.z <= 1.85 || h.z > 74) continue;
       drawList.push({ z: h.z, fn: () => {
         const p = proj(h.x, h.z, state.camX, state.bend);
         const s = p.s;
@@ -1863,8 +1924,8 @@
 
     // Enemies
     for (const e of state.enemies) {
-      if (e.z < -2 || e.z > 74) continue;
-      drawList.push({ z: e.z, fn: () => {
+      if (e.z <= 1.6 || e.z > 74) continue;
+      drawList.push({ z: e.frozen > 0 ? Math.max(e.z, 1.9) : e.z, fn: () => {
         const p = proj(e.x, e.z, state.camX, state.bend);
         drawEnemy(p.x, p.y, p.s * 1.15, e, state.time);
       }});
@@ -1881,6 +1942,7 @@
 
     // Boss Red Stamp Shots
     for (const sObj of state.bossShots) {
+      if (sObj.z <= 1.6 || sObj.z > 74) continue;
       drawList.push({ z: sObj.z, fn: () => {
         const p = proj(sObj.x, sObj.z, state.camX, state.bend);
         circ(p.x, p.y - 18 * p.s, 14 * p.s, '#ff3b5c', Math.max(1.5, 2.6 * p.s));
@@ -1898,6 +1960,7 @@
 
     // Floating Contract Papers
     for (const cp of state.papers) {
+      if (cp.z < 0.4 || cp.z > 74) continue;
       drawList.push({ z: cp.z, fn: () => {
         const p = proj(cp.x, cp.z, state.camX, state.bend);
         const s = p.s;
@@ -1918,7 +1981,7 @@
       const ang = i * 2.39996;
       const r = ring * 0.52;
       const px = state.playerX + Math.cos(ang) * r;
-      const pz = 1.2 + Math.sin(ang) * r * 0.55;
+      const pz = 1.2 + Math.sin(ang) * r * 0.28;
       drawList.push({ z: pz, fn: () => {
         const p = proj(px, pz, state.camX, state.bend);
         drawChibiExecutor(p.x, p.y, p.s * 1.12, state.time, i * 0.9, wCol, fever);
