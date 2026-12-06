@@ -331,8 +331,8 @@
     <div class="badge" id="ovBadge">TINY SQUAD RUSH · GATE RUNNER</div>
     <h1 id="ovTitle">꼬마 집행대</h1>
     <p id="ovDesc">
-      빨간 게이트도 <b>총으로 쏘면 파란 게이트로 강화</b>됩니다!<br/>
-      보급 상자를 부숴 특수 무기를 얻고, 피버 모드로 최종 감사관을 제압하세요.
+      빨간 게이트도 <b>총으로 쏘면 파란 게이트로 반전</b>됩니다!<br/>
+      보급 배럴로 무기를 진화시키고, 최종 감사관과 황금 금고까지 돌파하세요.
     </p>
     <div class="summary-grid" id="ovStats" style="display:none;">
       <div class="sum-box"><div class="k">최종 화력</div><div class="v" id="stPower">0</div></div>
@@ -405,10 +405,11 @@
   ];
 
   const WEAPONS = {
-    normal: { name: '기본 블래스터', icon: '⚡', color: '#4d9bff', spread: 1, rateMult: 1.0, dmgMult: 1.0, pierce: 1 },
-    spread: { name: '부채꼴 샷건', icon: '💥', color: '#ff9f43', spread: 3, rateMult: 0.95, dmgMult: 0.72, pierce: 1 },
-    rapid:  { name: '초고속 연사포', icon: '🔥', color: '#ff5d8f', spread: 2, rateMult: 1.75, dmgMult: 0.78, pierce: 1 },
-    laser:  { name: '관통 심판 빔', icon: '✨', color: '#a77bff', spread: 1, rateMult: 1.15, dmgMult: 1.65, pierce: 4 },
+    normal:   { name: '기본 블래스터',   icon: '⚡', color: '#4d9bff', spreadAngle: 0.03, bonusStreams: 0, rateMult: 1.0,  dmgMult: 1.0,  pierce: 1 },
+    spread:   { name: '부채꼴 샷건',     icon: '💥', color: '#ff9f43', spreadAngle: 0.14, bonusStreams: 2, rateMult: 0.95, dmgMult: 1.18, pierce: 1 },
+    rapid:    { name: '초고속 기관단총', icon: '🔥', color: '#ff5d8f', spreadAngle: 0.05, bonusStreams: 1, rateMult: 1.65, dmgMult: 0.92, pierce: 1 },
+    laser:    { name: '관통 플라즈마',   icon: '✨', color: '#a77bff', spreadAngle: 0.02, bonusStreams: 0, rateMult: 1.15, dmgMult: 1.45, pierce: 4 },
+    launcher: { name: '유탄 런처',       icon: '🚀', color: '#ff5d6c', spreadAngle: 0.06, bonusStreams: 0, rateMult: 0.85, dmgMult: 1.55, pierce: 1, splash: 1.7 },
   };
 
   /* =========================================================================
@@ -423,6 +424,10 @@
       this.lastTick = 0;
       this.beatT = 0;
       this.beatStep = 0;
+      this.cascadeLeft = 0;
+      this.cascadeT = 0;
+      this.cascadePitch = 1;
+      this.cascadeStep = 0.09;
     }
     init() {
       if (!this.ctx) {
@@ -453,15 +458,60 @@
       const now = this.ctx.currentTime;
       if (now - this.lastShot < 0.055) return;
       this.lastShot = now;
-      this.tone(fever ? 520 : 340, 110, 0.055, 'triangle', 0.045);
+      this.tone(fever ? 520 : 340, 110, 0.055, 'triangle', 0.042);
     }
     playGateTick(val) {
       if (!this.ctx || this.muted) return;
       const now = this.ctx.currentTime;
-      if (now - this.lastTick < 0.045) return;
+      if (now - this.lastTick < 0.04) return;
       this.lastTick = now;
-      const pitch = clamp(420 + val * 14, 240, 1100);
+      const pitch = clamp(420 + val * 16, 260, 1150);
       this.tone(pitch, pitch * 1.15, 0.05, 'sine', 0.045);
+    }
+    playFlip() {
+      [587.3, 783.99, 987.77, 1318.5].forEach((f, i) => this.tone(f, f * 1.04, 0.18, 'triangle', 0.075, i * 0.032));
+    }
+    playExplosion() {
+      if (this.muted || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, t);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.22);
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      if (typeof this.ctx.createBiquadFilter === 'function') {
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(480, t);
+        filt.frequency.exponentialRampToValueAtTime(110, t + 0.22);
+        osc.connect(filt); filt.connect(g);
+      } else {
+        osc.connect(g);
+      }
+      g.connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 0.23);
+    }
+    playBoost() {
+      this.tone(440, 990, 0.16, 'sine', 0.065);
+    }
+    triggerPopCascade(count, up = true) {
+      this.cascadeLeft = clamp(Math.round(count), 2, 7);
+      this.cascadeT = 0;
+      this.cascadePitch = up ? 0.9 : 1.25;
+      this.cascadeStep = up ? 0.1 : -0.09;
+    }
+    updateCascade(dt) {
+      if (this.cascadeLeft <= 0) return;
+      this.cascadeT -= dt;
+      if (this.cascadeT <= 0) {
+        this.cascadeT = 0.05;
+        this.cascadeLeft--;
+        const f = clamp(500 * this.cascadePitch, 180, 1600);
+        this.tone(f, f * 0.48, 0.06, 'sine', 0.045);
+        this.cascadePitch = clamp(this.cascadePitch + this.cascadeStep, 0.55, 2.0);
+      }
     }
     playGate(good) {
       if (good) {
@@ -473,12 +523,12 @@
     playPop(isBoss = false) {
       if (!this.ctx || this.muted) return;
       const now = this.ctx.currentTime;
-      if (!isBoss && now - this.lastPop < 0.04) return;
+      if (!isBoss && now - this.lastPop < 0.038) return;
       this.lastPop = now;
       if (isBoss) {
         [261, 329, 392, 523, 659, 784].forEach((f, i) => this.tone(f, f * 1.05, 0.25, 'triangle', 0.09, i * 0.05));
       } else {
-        this.tone(480 + Math.random() * 140, 160, 0.09, 'sine', 0.055);
+        this.tone(480 + Math.random() * 140, 160, 0.085, 'sine', 0.052);
       }
     }
     playCollect() {
@@ -494,6 +544,7 @@
       [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, f * 1.02, 0.22, 'triangle', 0.08, i * 0.045));
     }
     updateBGM(dt, active, fever) {
+      this.updateCascade(dt);
       if (!active || this.muted || !this.ctx) return;
       const stepDur = fever ? 0.16 : 0.22;
       this.beatT += dt;
@@ -504,7 +555,7 @@
           : [130.8, 130.8, 164.8, 196.0, 174.6, 164.8, 146.8, 196.0];
         const f = notes[this.beatStep % notes.length];
         this.beatStep++;
-        this.tone(f, f, 0.14, 'triangle', 0.028);
+        this.tone(f, f, 0.14, 'triangle', 0.026);
       }
     }
   }
@@ -514,16 +565,18 @@
      3. PERSISTENT META-PROGRESSION & UPGRADES
      ========================================================================= */
   const UPGRADE_DEFS = [
-    { key: 'squad', name: '시작 분대', baseCost: 20, step: 15, maxLv: 10, desc: '+1명' },
-    { key: 'power', name: '집행 화력', baseCost: 15, step: 14, maxLv: 15, desc: '+20%' },
-    { key: 'rate',  name: '연사 가속', baseCost: 25, step: 20, maxLv: 10, desc: '+12%' },
-    { key: 'gold',  name: '계약 보너스', baseCost: 20, step: 18, maxLv: 10, desc: '+25%' },
+    { key: 'squad', name: '👥 시작 분대',  baseCost: 18, step: 14, maxLv: 12, desc: '+2명' },
+    { key: 'power', name: '⚔️ 집행 화력',  baseCost: 15, step: 13, maxLv: 15, desc: '+22%' },
+    { key: 'rate',  name: '⚡ 연사 가속',  baseCost: 22, step: 18, maxLv: 10, desc: '+12%' },
+    { key: 'gold',  name: '📜 계약 보너스', baseCost: 20, step: 16, maxLv: 10, desc: '+25%' },
+    { key: 'drone', name: '🛸 강습 드론',  baseCost: 35, step: 45, maxLv: 3,  desc: '자동 조준기' },
+    { key: 'heavy', name: '🚀 중화기 요원', baseCost: 40, step: 35, maxLv: 5,  desc: '유탄병 합류' },
   ];
 
   const meta = {
     stage: 1,
     wallet: 0,
-    upgrades: { squad: 0, power: 0, rate: 0, gold: 0 },
+    upgrades: { squad: 0, power: 0, rate: 0, gold: 0, drone: 0, heavy: 0 },
   };
 
   function upgradeCost(def) {
@@ -616,29 +669,53 @@
     fillStroke(fill, lw, stroke);
   }
 
-  // Draw a cute Chibi Executor (from back/3-quarter view running forward)
-  function drawChibiExecutor(x, y, sc, t, phase, weaponColor, fever) {
-    const s = sc;
+  // Draw a cute Chibi Executor (captain | heavy | trooper)
+  function drawChibiExecutor(x, y, sc, t, phase, opts) {
+    opts = opts || {};
+    const role = opts.role || 'trooper';
+    const weaponColor = opts.weaponColor || '#4d9bff';
+    const fever = !!opts.fever;
+    const hop = opts.hop || 0;
+    const muzzle = opts.muzzle || 0;
+
+    let s = sc;
+    if (role === 'captain') s *= 1.28;
+    else if (role === 'heavy') s *= 1.14;
+
     const lw = Math.max(1.4, 2.4 * s);
     const bob = Math.abs(Math.sin(t * 13 + phase)) * 7 * s;
+    const jumpArc = hop > 0 ? Math.sin(hop * Math.PI) * 18 * s : 0;
     const tilt = Math.sin(t * 13 + phase) * 0.08;
 
     ctx.save();
     ctx.translate(x, y);
 
-    // Shadow
-    ellip(0, 2 * s, 16 * s, 6 * s, 'rgba(74,52,40,0.22)', 0);
+    // Shadow shrinks slightly on hop
+    const shK = 1 - clamp(jumpArc / (36 * s), 0, 0.35);
+    ellip(0, 2 * s, 16 * s * shK, 6 * s * shK, 'rgba(74,52,40,0.22)', 0);
 
-    ctx.translate(0, -bob);
+    ctx.translate(0, -bob - jumpArc);
     ctx.rotate(tilt);
+
+    // Captain's flowing royal cape behind coat
+    if (role === 'captain') {
+      const wave = Math.sin(t * 10 + phase) * 3.5 * s;
+      ctx.beginPath();
+      ctx.moveTo(-10 * s, -24 * s);
+      ctx.lineTo(10 * s, -24 * s);
+      ctx.lineTo(15 * s + wave, -2 * s);
+      ctx.lineTo(-15 * s + wave, -2 * s);
+      ctx.closePath();
+      fillStroke(fever ? '#ff5d6c' : '#2474e5', lw * 0.9);
+    }
 
     // Tiny running feet
     const f1 = Math.sin(t * 13 + phase) * 4 * s;
     ellip(-6 * s, -2 * s + f1, 5 * s, 4 * s, '#3d3345', lw);
     ellip(6 * s, -2 * s - f1, 5 * s, 4 * s, '#3d3345', lw);
 
-    // Cute cream/white trench coat body
-    const coatCol = fever ? '#fff2a6' : '#fff8ec';
+    // Cute trench / armored coat body
+    const coatCol = role === 'heavy' ? '#495878' : (role === 'captain' ? '#fff9e8' : (fever ? '#fff2a6' : '#fff8ec'));
     ctx.beginPath();
     ctx.moveTo(-12 * s, -4 * s);
     ctx.quadraticCurveTo(-14 * s, -22 * s, -8 * s, -26 * s);
@@ -647,28 +724,130 @@
     ctx.closePath();
     fillStroke(coatCol, lw);
 
-    // Navy collar / capelet
-    rRect(-11 * s, -26 * s, 22 * s, 9 * s, 4 * s, fever ? '#ff9f43' : '#4a628a', lw * 0.85);
+    // Collar / Heavy shoulder pads
+    if (role === 'heavy') {
+      rRect(-17 * s, -27 * s, 10 * s, 10 * s, 4 * s, '#6c7a9c', lw * 0.85);
+      rRect(7 * s, -27 * s, 10 * s, 10 * s, 4 * s, '#6c7a9c', lw * 0.85);
+      rRect(-10 * s, -25 * s, 20 * s, 7 * s, 3 * s, '#ff9f43', lw * 0.8);
+    } else {
+      rRect(-11 * s, -26 * s, 22 * s, 9 * s, 4 * s, role === 'captain' ? '#ff9f43' : (fever ? '#ff9f43' : '#4a628a'), lw * 0.85);
+    }
 
     // Cute round head
     circ(0, -37 * s, 14 * s, '#ffe4cc', lw);
 
-    // Cute dark hair cap + little tuft
+    // Dark hair cap
     ctx.beginPath();
     ctx.arc(0, -39 * s, 14.2 * s, Math.PI * 0.92, Math.PI * 2.08);
     ctx.closePath();
     fillStroke('#3c2a21', lw);
 
-    // Glowing cyan/gold visor band wrapped around head
-    rRect(-13 * s, -42 * s, 26 * s, 6 * s, 3 * s, fever ? '#ffd93b' : '#4de6ff', lw * 0.75);
+    // Visor band
+    const visorCol = role === 'heavy' ? '#ff9f43' : (fever ? '#ffd93b' : '#4de6ff');
+    rRect(-13 * s, -42 * s, 26 * s, 6 * s, 3 * s, visorCol, lw * 0.75);
 
-    // Little side blaster
-    rRect(11 * s, -22 * s, 8 * s, 11 * s, 3 * s, weaponColor || '#4d9bff', lw * 0.8);
+    // Captain's golden peaked beret + yellow star emblem
+    if (role === 'captain') {
+      ellip(0, -49 * s, 15 * s, 6.5 * s, '#ffd93b', lw * 0.9);
+      rRect(-11 * s, -48 * s, 22 * s, 4 * s, 2 * s, '#d98200', lw * 0.7);
+      circ(0, -50 * s, 3.8 * s, '#fff7cc', lw * 0.6);
+    }
+
+    // Weapon / Launcher
+    if (role === 'heavy') {
+      rRect(-20 * s, -34 * s, 10 * s, 18 * s, 4 * s, '#e03a4b', lw * 0.85);
+      rRect(-20 * s, -34 * s, 10 * s, 4 * s, 2 * s, '#ffd93b', lw * 0.7);
+    } else if (role === 'captain') {
+      rRect(11 * s, -23 * s, 9 * s, 13 * s, 3 * s, weaponColor, lw * 0.85);
+      rRect(-20 * s, -22 * s, 8 * s, 11 * s, 3 * s, weaponColor, lw * 0.8);
+    } else {
+      rRect(11 * s, -22 * s, 8 * s, 11 * s, 3 * s, weaponColor, lw * 0.8);
+    }
+
+    // Muzzle flash
+    if (muzzle > 0) {
+      circ(15 * s, -25 * s, (6 + muzzle * 4) * s, '#fff3a8', 0);
+      circ(15 * s, -25 * s, 3.5 * s, '#ffffff', 0);
+    }
 
     ctx.restore();
   }
 
-  // Draw Cute Enemy (Slime / Armored Knight / Mini-Boss)
+  // Draw Cute Hovering Support Drone
+  function drawSupportDrone(x, y, sc, t, idx, lv) {
+    const s = sc;
+    const lw = Math.max(1.3, 2.2 * s);
+    const hover = Math.sin(t * 6 + idx * 2) * 5 * s;
+    const fy = y - 52 * s + hover;
+    const rotorW = (3 + Math.abs(Math.cos(t * 24 + idx)) * 9) * s;
+
+    ctx.save();
+    ellip(x, y + 2 * s, 11 * s, 4 * s, 'rgba(74,52,40,0.18)', 0);
+    ctx.translate(x, fy);
+
+    // Spinning rotor ears
+    ellip(-13 * s, -9 * s, rotorW, 3.5 * s, '#9fe0ff', lw * 0.7);
+    ellip(13 * s, -9 * s, rotorW, 3.5 * s, '#9fe0ff', lw * 0.7);
+
+    // Twin laser barrels at Lv.3
+    if (lv >= 3) {
+      rRect(-16 * s, -1 * s, 5 * s, 11 * s, 2 * s, '#6c7a9c', lw * 0.75);
+      rRect(11 * s, -1 * s, 5 * s, 11 * s, 2 * s, '#6c7a9c', lw * 0.75);
+    }
+
+    // Dome body & visor eye
+    circ(0, 0, 11.5 * s, lv >= 3 ? '#ffd93b' : '#e6f4ff', lw);
+    rRect(-7.5 * s, -4 * s, 15 * s, 6 * s, 3 * s, lv >= 3 ? '#ff5d8f' : '#3ef3ff', lw * 0.7);
+
+    ctx.restore();
+  }
+
+  // Draw Cylindrical Loot Barrel with Glass Dome & Live Shot Counter
+  function drawLootBarrel(x, y, sc, barrel, t) {
+    const s = sc * (1 + barrel.bounce * 0.08);
+    const lw = Math.max(1.5, 2.6 * s);
+    const w = 44 * s;
+    const h = 48 * s;
+    const hit = barrel.hitFlash > 0;
+    const baseCol = hit ? '#ffffff'
+      : (barrel.reward === 'squad' ? '#5fd068' : (barrel.reward === 'fever' ? '#ff9f43' : '#3f8dff'));
+    const bandCol = hit ? '#ffffff' : '#d8e0ec';
+
+    ctx.save();
+    ctx.translate(x, y);
+    ellip(0, 2 * s, 24 * s, 8 * s, 'rgba(74,52,40,0.25)', 0);
+
+    // Translucent glass dome on top with bobbing reward icon
+    ctx.beginPath();
+    ctx.arc(0, -h + 4 * s, 17 * s, Math.PI, 0);
+    ctx.closePath();
+    fillStroke('rgba(220, 248, 255, 0.72)', lw * 0.85);
+
+    const icon = barrel.reward === 'squad' ? '👥' : (barrel.reward === 'fever' ? '🔥' : WEAPONS[barrel.reward].icon);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `900 ${Math.max(10, Math.round(18 * s))}px Pretendard, sans-serif`;
+    ctx.fillText(icon, 0, -h - 6 * s + Math.sin(t * 7 + barrel.x) * 2.5 * s);
+
+    // Drum body
+    rRect(-w * 0.5, -h, w, h, 10 * s, baseCol, lw);
+    // Metallic rim bands
+    rRect(-w * 0.52, -h + 5 * s, w * 1.04, 6 * s, 3 * s, bandCol, lw * 0.75);
+    rRect(-w * 0.52, -12 * s, w * 1.04, 6 * s, 3 * s, bandCol, lw * 0.75);
+
+    // Remaining shots number on front
+    const shots = Math.max(1, Math.ceil(barrel.hp / Math.max(1, state.refBulletDmg)));
+    ctx.font = `900 ${Math.max(11, Math.round(20 * s))}px Pretendard, sans-serif`;
+    ctx.lineWidth = Math.max(2, 4 * s);
+    ctx.strokeStyle = LINE;
+    ctx.strokeText(shots, 0, -h * 0.48);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(shots, 0, -h * 0.48);
+
+    ctx.restore();
+  }
+
+  // Draw Cute Enemy (mini | slime | armored | miniboss | charger)
   function drawEnemy(x, y, sc, e, t) {
     const s = sc * e.scale;
     const lw = Math.max(1.5, 2.6 * s);
@@ -683,7 +862,6 @@
     ctx.scale(sq, 2 - sq);
 
     if (frozen) {
-      // Monochrome "EXECUTED" silhouette freeze!
       ellip(0, -20 * s, 21 * s, 20 * s, '#2b2530', lw, '#ffffff');
       ctx.fillStyle = '#ffffff';
       ctx.font = `900 ${Math.max(10, Math.round(13 * s))}px Pretendard, sans-serif`;
@@ -697,20 +875,40 @@
     if (e.kind === 'armored' || e.kind === 'miniboss') {
       const bodyCol = hit ? '#ffffff' : (e.kind === 'miniboss' ? '#8c52ff' : '#6c7a9c');
       const accent = e.kind === 'miniboss' ? '#ffd93b' : '#ff5d6c';
-      // Chunky armored body
       rRect(-19 * s, -42 * s, 38 * s, 38 * s, 12 * s, bodyCol, lw);
-      // Helmet crest
       rRect(-6 * s, -52 * s, 12 * s, 12 * s, 4 * s, accent, lw);
-      // Visor slit
       rRect(-13 * s, -32 * s, 26 * s, 10 * s, 5 * s, '#2b2030', lw * 0.8);
-      // Glowing angry eyes
       circ(-5.5 * s, -27 * s, 3 * s, '#ff5d6c', 0);
       circ(5.5 * s, -27 * s, 3 * s, '#ff5d6c', 0);
-      // Cute shield
       rRect(-24 * s, -24 * s, 12 * s, 18 * s, 4 * s, '#d8e0ec', lw * 0.85);
+    } else if (e.kind === 'charger') {
+      // Spiky orange boar/beetle charger
+      const bodyCol = hit ? '#ffffff' : '#ff7f3f';
+      rRect(-21 * s, -34 * s, 42 * s, 30 * s, 14 * s, bodyCol, lw);
+      // Dark armored back crest
+      rRect(-14 * s, -38 * s, 28 * s, 10 * s, 5 * s, '#6b4030', lw * 0.85);
+      // Cream curved tusks/horns
+      ctx.beginPath();
+      ctx.moveTo(-16 * s, -16 * s); ctx.lineTo(-27 * s, -26 * s); ctx.lineTo(-14 * s, -24 * s); ctx.closePath();
+      fillStroke('#fff4e0', lw * 0.8);
+      ctx.beginPath();
+      ctx.moveTo(16 * s, -16 * s); ctx.lineTo(27 * s, -26 * s); ctx.lineTo(14 * s, -24 * s); ctx.closePath();
+      fillStroke('#fff4e0', lw * 0.8);
+      // Angry eyes
+      circ(-7 * s, -18 * s, 3.2 * s, '#3a2a2e', 0);
+      circ(7 * s, -18 * s, 3.2 * s, '#3a2a2e', 0);
+      circ(-7 * s, -18 * s, 1.4 * s, '#ffd93b', 0);
+      circ(7 * s, -18 * s, 1.4 * s, '#ffd93b', 0);
+      if (e.charging) {
+        circ(0, -48 * s, 9 * s, '#ff3b5c', lw * 0.75);
+        ctx.fillStyle = '#ffd93b';
+        ctx.font = `900 ${Math.max(10, Math.round(13 * s))}px Pretendard, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('!', 0, -48 * s);
+      }
     } else {
-      // Cute bouncy Audit Slime
-      const bodyCol = hit ? '#ffffff' : '#ff6b81';
+      // Mini or standard audit slime
+      const bodyCol = hit ? '#ffffff' : (e.kind === 'mini' ? (e.tint || '#5fd0a8') : '#ff6b81');
       ctx.beginPath();
       ctx.moveTo(-20 * s, -4 * s);
       ctx.quadraticCurveTo(-22 * s, -34 * s, 0, -36 * s);
@@ -719,10 +917,7 @@
       ctx.closePath();
       fillStroke(bodyCol, lw);
 
-      // Gloss highlight
       ellip(-8 * s, -25 * s, 5 * s, 3 * s, 'rgba(255,255,255,0.55)', 0, null, -0.4);
-
-      // Cute angry eyes & blush
       circ(-7 * s, -16 * s, 3.2 * s, '#3a2a2e', 0);
       circ(7 * s, -16 * s, 3.2 * s, '#3a2a2e', 0);
       circ(-8 * s, -17 * s, 1.2 * s, '#ffffff', 0);
@@ -730,15 +925,15 @@
       ellip(-12 * s, -12 * s, 3.5 * s, 2 * s, '#ff9eb0', 0);
       ellip(12 * s, -12 * s, 3.5 * s, 2 * s, '#ff9eb0', 0);
 
-      // Angry brows
-      ctx.beginPath();
-      ctx.moveTo(-11 * s, -22 * s); ctx.lineTo(-4 * s, -19 * s);
-      ctx.moveTo(11 * s, -22 * s); ctx.lineTo(4 * s, -19 * s);
-      fillStroke(null, lw * 0.85);
+      if (e.kind !== 'mini') {
+        ctx.beginPath();
+        ctx.moveTo(-11 * s, -22 * s); ctx.lineTo(-4 * s, -19 * s);
+        ctx.moveTo(11 * s, -22 * s); ctx.lineTo(4 * s, -19 * s);
+        fillStroke(null, lw * 0.85);
+      }
     }
 
-    // HP bar above enemy if damaged or armored/miniboss
-    if (e.hp < e.maxHp || e.kind !== 'slime') {
+    if (e.kind !== 'mini' && (e.hp < e.maxHp || e.kind === 'armored' || e.kind === 'miniboss' || e.kind === 'charger')) {
       const bw = 36 * s, bh = 6 * s;
       const ratio = clamp(e.hp / e.maxHp, 0, 1);
       rRect(-bw / 2, -58 * s, bw, bh, 3 * s, '#3a2a2e', 1.5);
@@ -748,13 +943,13 @@
     ctx.restore();
   }
 
-  // Draw Cute Boss (Final Auditor - Giant Crowned Mecha-Owl)
-  function drawBoss(x, y, sc, b, t) {
-    const s = sc * 2.45;
+  // Draw Cute Boss (3 Stage Variants + Rage Aura)
+  function drawBoss(x, y, sc, b, t, variant) {
+    let s = sc * 2.45 * (b.rage ? 1.12 : 1.0);
     const lw = Math.max(2, 2.8 * s);
     const frozen = b.frozen > 0;
     const hit = b.hitFlash > 0;
-    const bob = Math.sin(t * 4) * 6 * s;
+    const bob = Math.sin(t * (b.rage ? 7 : 4)) * 6 * s;
 
     ctx.save();
     ctx.translate(x, y);
@@ -772,45 +967,290 @@
       return;
     }
 
-    // Animated wings
-    const flap = Math.sin(t * 7) * 0.22;
-    ctx.save();
-    ctx.translate(-32 * s, -34 * s); ctx.rotate(-0.2 + flap);
-    ellip(-10 * s, 0, 16 * s, 10 * s, hit ? '#fff' : '#5b4b7a', lw);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(32 * s, -34 * s); ctx.rotate(0.2 - flap);
-    ellip(10 * s, 0, 16 * s, 10 * s, hit ? '#fff' : '#5b4b7a', lw);
-    ctx.restore();
+    // Pulsing crimson rage aura
+    if (b.rage) {
+      circ(0, -38 * s, (46 + Math.sin(t * 14) * 5) * s, 'rgba(255, 60, 90, 0.28)', 0);
+    }
 
-    // Round body
-    ellip(0, -36 * s, 34 * s, 36 * s, hit ? '#ffffff' : '#6d598a', lw);
-    // Cream belly
-    ellip(0, -26 * s, 23 * s, 22 * s, hit ? '#ffffff' : '#fff3d6', lw * 0.8);
+    if (variant === 1) {
+      // Beach Variant: Giant Crimson Armored King Crab
+      const snap = Math.sin(t * 8) * 0.22;
+      // Snapping pincers
+      ctx.save();
+      ctx.translate(-34 * s, -36 * s); ctx.rotate(-0.3 + snap);
+      circ(-10 * s, 0, 14 * s, hit ? '#fff' : '#ff5d6c', lw);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(34 * s, -36 * s); ctx.rotate(0.3 - snap);
+      circ(10 * s, 0, 14 * s, hit ? '#fff' : '#ff5d6c', lw);
+      ctx.restore();
+      // Wide crab shell & belly
+      ellip(0, -34 * s, 38 * s, 30 * s, hit ? '#ffffff' : '#e84855', lw);
+      ellip(0, -24 * s, 25 * s, 18 * s, hit ? '#ffffff' : '#fff3d6', lw * 0.8);
+      // Stalk eyes
+      rRect(-14 * s, -70 * s, 5 * s, 14 * s, 2 * s, '#e84855', lw * 0.7);
+      rRect(9 * s, -70 * s, 5 * s, 14 * s, 2 * s, '#e84855', lw * 0.7);
+      circ(-11.5 * s, -68 * s, 8 * s, '#ffffff', lw * 0.85);
+      circ(11.5 * s, -68 * s, 8 * s, '#ffffff', lw * 0.85);
+      circ(-11 * s, -68 * s, 4 * s, '#ff3b5c', 0);
+      circ(11 * s, -68 * s, 4 * s, '#ff3b5c', 0);
+      // Crown
+      ctx.beginPath();
+      ctx.moveTo(-14 * s, -60 * s); ctx.lineTo(-16 * s, -74 * s); ctx.lineTo(-6 * s, -66 * s);
+      ctx.lineTo(0, -78 * s); ctx.lineTo(6 * s, -66 * s); ctx.lineTo(16 * s, -74 * s); ctx.lineTo(14 * s, -60 * s);
+      ctx.closePath();
+      fillStroke('#ffd93b', lw);
+    } else if (variant === 2) {
+      // Snow Variant: Giant Ice-Crystal Crowned Yeti/Golem
+      // Shoulder ice spikes
+      ctx.beginPath();
+      ctx.moveTo(-26 * s, -48 * s); ctx.lineTo(-42 * s, -64 * s); ctx.lineTo(-34 * s, -34 * s); ctx.closePath();
+      fillStroke(hit ? '#fff' : '#9fe0ff', lw);
+      ctx.beginPath();
+      ctx.moveTo(26 * s, -48 * s); ctx.lineTo(42 * s, -64 * s); ctx.lineTo(34 * s, -34 * s); ctx.closePath();
+      fillStroke(hit ? '#fff' : '#9fe0ff', lw);
+      // Chunky frosty body & chest plate
+      rRect(-34 * s, -66 * s, 68 * s, 62 * s, 22 * s, hit ? '#ffffff' : '#d7efff', lw);
+      rRect(-22 * s, -42 * s, 44 * s, 28 * s, 12 * s, hit ? '#ffffff' : '#7bb8eb', lw * 0.85);
+      // Crown
+      ctx.beginPath();
+      ctx.moveTo(-16 * s, -66 * s); ctx.lineTo(-18 * s, -82 * s); ctx.lineTo(-7 * s, -73 * s);
+      ctx.lineTo(0, -86 * s); ctx.lineTo(7 * s, -73 * s); ctx.lineTo(18 * s, -82 * s); ctx.lineTo(16 * s, -66 * s);
+      ctx.closePath();
+      fillStroke('#ffd93b', lw);
+      // Eyes + Golden monocle
+      circ(-11 * s, -50 * s, 7.5 * s, '#ffffff', lw * 0.85);
+      circ(11 * s, -50 * s, 7.5 * s, '#ffffff', lw * 0.85);
+      circ(-10 * s, -50 * s, 4 * s, '#ff3b5c', 0);
+      circ(10 * s, -50 * s, 4 * s, '#ff3b5c', 0);
+      circ(11 * s, -50 * s, 10 * s, null, lw * 0.8, '#ffd93b');
+    } else {
+      // Meadow Variant: Royal Mecha-Owl
+      const flap = Math.sin(t * 7) * 0.22;
+      ctx.save();
+      ctx.translate(-32 * s, -34 * s); ctx.rotate(-0.2 + flap);
+      ellip(-10 * s, 0, 16 * s, 10 * s, hit ? '#fff' : '#5b4b7a', lw);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(32 * s, -34 * s); ctx.rotate(0.2 - flap);
+      ellip(10 * s, 0, 16 * s, 10 * s, hit ? '#fff' : '#5b4b7a', lw);
+      ctx.restore();
+      ellip(0, -36 * s, 34 * s, 36 * s, hit ? '#ffffff' : '#6d598a', lw);
+      ellip(0, -26 * s, 23 * s, 22 * s, hit ? '#ffffff' : '#fff3d6', lw * 0.8);
+      ctx.beginPath();
+      ctx.moveTo(-16 * s, -68 * s); ctx.lineTo(-18 * s, -84 * s); ctx.lineTo(-7 * s, -75 * s);
+      ctx.lineTo(0, -88 * s); ctx.lineTo(7 * s, -75 * s); ctx.lineTo(18 * s, -84 * s); ctx.lineTo(16 * s, -68 * s);
+      ctx.closePath();
+      fillStroke('#ffd93b', lw);
+      circ(-12 * s, -44 * s, 9 * s, '#ffffff', lw * 0.85);
+      circ(12 * s, -44 * s, 9 * s, '#ffffff', lw * 0.85);
+      circ(-11 * s, -44 * s, 4.5 * s, '#ff3b5c', 0);
+      circ(11 * s, -44 * s, 4.5 * s, '#ff3b5c', 0);
+      circ(12 * s, -44 * s, 11 * s, null, lw * 0.8, '#ffd93b');
+      ctx.beginPath();
+      ctx.moveTo(-5 * s, -37 * s); ctx.lineTo(5 * s, -37 * s); ctx.lineTo(0, -29 * s); ctx.closePath();
+      fillStroke('#ff9f43', lw * 0.8);
+    }
 
-    // Golden Crown
+    ctx.restore();
+  }
+
+  // Draw Numbered Barricade Wall
+  function drawWall(x, y, sc, wall) {
+    const s = sc;
+    const lw = Math.max(1.5, 2.8 * s);
+    const w = wall.w * PXU * s;
+    const h = 56 * s;
+    const hit = wall.hitFlash > 0;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ellip(0, 2 * s, w * 0.5, 8 * s, 'rgba(74,52,40,0.26)', 0);
+    rRect(-w * 0.5, -h, w, h, 8 * s, hit ? '#ffffff' : '#b87d4b', lw);
+    // Hazard stripe band
+    rRect(-w * 0.44, -h + 6 * s, w * 0.88, 14 * s, 4 * s, hit ? '#ffffff' : '#ffd93b', lw * 0.75);
+    // Steel rim posts
+    rRect(-w * 0.52, -h - 3 * s, 10 * s, h + 4 * s, 4 * s, '#8c99ad', lw * 0.8);
+    rRect(w * 0.52 - 10 * s, -h - 3 * s, 10 * s, h + 4 * s, 4 * s, '#8c99ad', lw * 0.8);
+
+    const shots = Math.max(1, Math.ceil(wall.hp / Math.max(1, state.refBulletDmg)));
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `900 ${Math.max(11, Math.round(22 * s))}px Pretendard, sans-serif`;
+    ctx.lineWidth = Math.max(2, 4.5 * s);
+    ctx.strokeStyle = LINE;
+    ctx.strokeText(shots, 0, -h * 0.34);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(shots, 0, -h * 0.34);
+    ctx.restore();
+  }
+
+  // Draw Swinging Giant Toy Hammer
+  function drawHammer(cx, y, sc, hammer, t) {
+    const s = sc;
+    const lw = Math.max(1.5, 2.6 * s);
+    const archW = ROAD_HALF * 2 * PXU * s;
+    const archH = 148 * s;
+    const armLen = 112 * s;
+    const ang = Math.sin(t * hammer.spd + hammer.ph) * 0.68;
+
+    // Ground shadow directly beneath hammer head's world X
+    const pSh = proj(hammer.hx, hammer.z, state.camX, state.bend);
+    ellip(pSh.x, pSh.y, 26 * s, 9 * s, 'rgba(74,52,40,0.32)', 0);
+
+    ctx.save();
+    ctx.translate(cx, y);
+
+    // Frame arch
+    rRect(-archW * 0.5 - 6 * s, -archH, 12 * s, archH, 4 * s, '#b87d4b', lw);
+    rRect(archW * 0.5 - 6 * s, -archH, 12 * s, archH, 4 * s, '#b87d4b', lw);
+    rRect(-archW * 0.5 - 8 * s, -archH - 8 * s, archW + 16 * s, 14 * s, 6 * s, '#8c99ad', lw);
+
+    // Pendulum arm & gavel head
+    ctx.translate(0, -archH);
+    ctx.rotate(-ang);
+    rRect(-4 * s, 0, 8 * s, armLen, 3 * s, '#d8e0ec', lw * 0.85);
+    ctx.translate(0, armLen);
+    rRect(-24 * s, -16 * s, 48 * s, 32 * s, 9 * s, '#ff5d6c', lw);
+    rRect(-28 * s, -18 * s, 10 * s, 36 * s, 4 * s, '#ffd93b', lw * 0.85);
+    rRect(18 * s, -18 * s, 10 * s, 36 * s, 4 * s, '#ffd93b', lw * 0.85);
+
+    ctx.restore();
+  }
+
+  // Draw Rolling Spiked Log
+  function drawRoller(x, y, sc, roller, t) {
+    const s = sc;
+    const lw = Math.max(1.5, 2.6 * s);
+    const w = roller.w * PXU * s;
+    const h = 36 * s;
+    const roll = (t * 8 + roller.ph) % 1;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ellip(0, 3 * s, w * 0.52, 9 * s, 'rgba(74,52,40,0.28)', 0);
+    rRect(-w * 0.5, -h, w, h, 15 * s, '#a66d3e', lw);
+    // Spinning bark stripes
+    for (let k = -2; k <= 2; k++) {
+      const sy = -h * 0.5 + Math.sin((roll + k * 0.25) * Math.PI * 2) * (h * 0.34);
+      rRect(-w * 0.42, sy - 2 * s, w * 0.84, 4 * s, 2 * s, '#7a4b26', 0);
+    }
+    // End caps
+    ellip(-w * 0.46, -h * 0.5, 8 * s, h * 0.44, '#e6c88f', lw * 0.85);
+    ellip(w * 0.46, -h * 0.5, 8 * s, h * 0.44, '#e6c88f', lw * 0.85);
+    // Spikes
+    for (let k = -1; k <= 1; k++) {
+      const sx = k * w * 0.28;
+      ctx.beginPath();
+      ctx.moveTo(sx - 6 * s, -h); ctx.lineTo(sx, -h - 10 * s); ctx.lineTo(sx + 6 * s, -h); ctx.closePath();
+      fillStroke('#ffd93b', lw * 0.75);
+    }
+    ctx.restore();
+  }
+
+  // Draw Boost Pad (Floor Layer)
+  function drawBoostPad(pad, t) {
+    const z0 = Math.max(-0.5, pad.z - 1.6);
+    const z1 = pad.z + 1.6;
+    const pN = { ...proj(pad.x, z0, state.camX, state.bend) };
+    const pF = { ...proj(pad.x, z1, state.camX, state.bend) };
+    const wN = pad.w * 0.5 * PXU * pN.s;
+    const wF = pad.w * 0.5 * PXU * pF.s;
+
+    ctx.fillStyle = 'rgba(62, 243, 255, 0.72)';
+    ctx.strokeStyle = LINE;
+    ctx.lineWidth = Math.max(1.5, 2.5 * pN.s);
     ctx.beginPath();
-    ctx.moveTo(-16 * s, -68 * s);
-    ctx.lineTo(-18 * s, -84 * s);
-    ctx.lineTo(-7 * s, -75 * s);
-    ctx.lineTo(0, -88 * s);
-    ctx.lineTo(7 * s, -75 * s);
-    ctx.lineTo(18 * s, -84 * s);
-    ctx.lineTo(16 * s, -68 * s);
+    ctx.moveTo(pF.x - wF, pF.y); ctx.lineTo(pF.x + wF, pF.y);
+    ctx.lineTo(pN.x + wN, pN.y); ctx.lineTo(pN.x - wN, pN.y);
     ctx.closePath();
-    fillStroke('#ffd93b', lw);
+    ctx.fill(); ctx.stroke();
 
-    // Big Expressive Eyes + Monocle
-    circ(-12 * s, -44 * s, 9 * s, '#ffffff', lw * 0.85);
-    circ(12 * s, -44 * s, 9 * s, '#ffffff', lw * 0.85);
-    circ(-11 * s, -44 * s, 4.5 * s, '#ff3b5c', 0);
-    circ(11 * s, -44 * s, 4.5 * s, '#ff3b5c', 0);
-    // Monocle rim
-    circ(12 * s, -44 * s, 11 * s, null, lw * 0.8, '#ffd93b');
-    // Beak
-    ctx.beginPath();
-    ctx.moveTo(-5 * s, -37 * s); ctx.lineTo(5 * s, -37 * s); ctx.lineTo(0, -29 * s); ctx.closePath();
-    fillStroke('#ff9f43', lw * 0.8);
+    // Animated chevrons
+    for (let k = 0; k < 3; k++) {
+      const u = ((k + (t * 2.4) % 1) / 3);
+      const yy = lerp(pN.y, pF.y, u);
+      const xx = lerp(pN.x, pF.x, u);
+      const ww = lerp(wN, wF, u) * 0.62;
+      const ss = lerp(pN.s, pF.s, u);
+      ctx.strokeStyle = '#ffd93b';
+      ctx.lineWidth = Math.max(2, 4.5 * ss);
+      ctx.beginPath();
+      ctx.moveTo(xx - ww, yy + 4 * ss); ctx.lineTo(xx, yy - 6 * ss); ctx.lineTo(xx + ww, yy + 4 * ss);
+      ctx.stroke();
+    }
+  }
+
+  // Draw Stranded Recruit Inside Bubble
+  function drawRecruit(x, y, sc, rec, t) {
+    const s = sc;
+    const lw = Math.max(1.4, 2.4 * s);
+    const bob = Math.sin(t * 5 + rec.x) * 5 * s;
+
+    drawChibiExecutor(x, y + bob * 0.3, s * 0.95, t, 1.2, { role: 'trooper', weaponColor: '#5fd068', hop: 0.25 });
+
+    ctx.save();
+    ctx.translate(x, y - 24 * s + bob * 0.3);
+    circ(0, 0, 26 * s, 'rgba(111, 227, 196, 0.34)', lw, '#3ef3ff');
+    // Pill label
+    rRect(-28 * s, -44 * s, 56 * s, 18 * s, 9 * s, '#5fd068', Math.max(1.2, 2 * s));
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `900 ${Math.max(8, Math.round(11 * s))}px Pretendard, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`+${rec.count}명!`, 0, -35 * s);
+    ctx.restore();
+  }
+
+  // Draw Finish Arch (BOSS ZONE)
+  function drawFinishArch(z) {
+    const pL = { ...proj(-ROAD_HALF - 0.3, z, state.camX, state.bend) };
+    const pR = { ...proj(ROAD_HALF + 0.3, z, state.camX, state.bend) };
+    const s = pL.s;
+    const lw = Math.max(1.5, 2.8 * s);
+    const h = 135 * s;
+    const w = pR.x - pL.x;
+    const cx = (pL.x + pR.x) * 0.5;
+
+    ctx.save();
+    rRect(pL.x - 10 * s, pL.y - h, 20 * s, h, 6 * s, '#fff7e6', lw);
+    rRect(pR.x - 10 * s, pR.y - h, 20 * s, h, 6 * s, '#fff7e6', lw);
+    rRect(pL.x - 12 * s, pL.y - h - 26 * s, w + 24 * s, 32 * s, 10 * s, '#ff5d6c', lw);
+    rRect(pL.x - 4 * s, pL.y - h - 21 * s, w + 8 * s, 22 * s, 7 * s, '#ffd93b', lw * 0.7);
+    ctx.fillStyle = LINE;
+    ctx.font = `900 ${Math.max(10, Math.round(16 * s))}px Pretendard, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('👑 BOSS ZONE 👑', cx, pL.y - h - 10 * s);
+    ctx.restore();
+  }
+
+  // Draw Bonus Gold Vault
+  function drawVault(x, y, sc, v, t) {
+    const s = sc;
+    const lw = Math.max(1.6, 2.8 * s);
+    const w = 136 * s;
+    const h = 98 * s;
+    const hit = v.hitFlash > 0;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ellip(0, 4 * s, w * 0.54, 14 * s, 'rgba(74,52,40,0.28)', 0);
+    rRect(-w * 0.5, -h, w, h, 14 * s, hit ? '#ffffff' : '#ffc93c', lw);
+    rRect(-w * 0.42, -h + 8 * s, w * 0.84, h - 16 * s, 10 * s, hit ? '#ffffff' : '#ffe885', lw * 0.85);
+    // Safe wheel dial
+    circ(-w * 0.24, -h * 0.48, 16 * s, '#d98200', lw * 0.8);
+    circ(-w * 0.24, -h * 0.48, 7 * s, '#fff7e6', lw * 0.7);
+
+    // Label & HP bar
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = LINE;
+    ctx.font = `900 ${Math.max(10, Math.round(14 * s))}px Pretendard, sans-serif`;
+    ctx.fillText(v.label, w * 0.1, -h * 0.66);
+    ctx.fillStyle = '#c47400';
+    ctx.font = `900 ${Math.max(10, Math.round(15 * s))}px Pretendard, sans-serif`;
+    ctx.fillText(`+${v.bonusContracts}📜`, w * 0.1, -h * 0.42);
+
+    const ratio = clamp(v.hp / v.maxHp, 0, 1);
+    rRect(-w * 0.38, -20 * s, w * 0.76, 10 * s, 5 * s, '#4a3428', 1.5);
+    if (ratio > 0) rRect(-w * 0.38 + 2, -20 * s + 2, (w * 0.76 - 4) * ratio, 6 * s, 3 * s, '#5fd068', 0);
 
     ctx.restore();
   }
@@ -868,22 +1308,22 @@
       ctx.closePath();
       fillStroke('#ff7f73', lw);
     } else {
-      // Cute rock / fence / sign
       rRect(-11 * s, -14 * s, 22 * s, 14 * s, 5 * s, '#d8c3a5', lw);
     }
     ctx.restore();
   }
 
   /* =========================================================================
-     6. GAMEPLAY STATE & LEVEL GENERATOR
+     6. GAMEPLAY STATE, SWARM FORMATION & LEVEL SCRIPT
      ========================================================================= */
-  const STAGE_LENGTH = 300;
+  const STAGE_LENGTH = 340;
+  const MAX_VIS_SQUAD = 30;
   const state = {
-    mode: 'title', // title | playing | victory | gameover
+    mode: 'title', // title | playing | bonus | victory | gameover
     stage: 1,
     time: 0,
     dist: 0,
-    speed: 11,
+    speed: 11.2,
     playerX: 0,
     targetX: 0,
     camX: 0,
@@ -891,9 +1331,11 @@
     squad: 3,
     power: 16,
     weapon: 'normal',
-    weaponTimer: 0,
+    weaponLv: 1,
     fireRate: 6.2,
     fireAcc: 0,
+    refBulletDmg: 8,
+    boostT: 0,
     fever: 0,
     feverT: 0,
     combo: 0,
@@ -902,21 +1344,31 @@
     kills: 0,
     shake: 0,
     hitInvuln: 0,
+    bonusTimer: 0,
+    droneT: 0,
+    heavyT: 0,
+    buddies: [],
+    drones: [],
+    script: [],
+    scriptIdx: 0,
     gates: [],
-    crates: [],
-    hazards: [],
+    barrels: [],
+    walls: [],
+    hammers: [],
+    rollers: [],
+    pads: [],
+    recruits: [],
+    vaults: [],
     enemies: [],
     bullets: [],
+    rockets: [],
     bossShots: [],
     papers: [],
     particles: [],
     popups: [],
+    casualties: [],
+    confetti: [],
     boss: null,
-    nextGateDist: 26,
-    nextWaveDist: 18,
-    nextCrateDist: 52,
-    nextHazDist: 75,
-    miniBossSpawned: false,
   };
 
   // DOM refs
@@ -956,23 +1408,146 @@
   }
 
   function addPopup(x, z, text, color = '#ffffff') {
-    state.popups.push({ x, z, yOff: 0, text, color, life: 0.75, maxLife: 0.75 });
+    if (state.popups.length > 36) state.popups.shift();
+    state.popups.push({ x, z, yOff: 0, text, color, life: 0.78, maxLife: 0.78 });
   }
 
   function addBurst(x, z, color, count = 8) {
     for (let i = 0; i < count; i++) {
+      if (state.particles.length >= 90) break;
       const ang = Math.random() * Math.PI * 2;
-      const spd = rnd(1.8, 5.2);
+      const spd = rnd(1.8, 5.4);
       state.particles.push({
         x, z, yOff: rnd(10, 26),
         vx: Math.cos(ang) * spd,
-        vy: rnd(30, 80),
+        vy: rnd(35, 85),
         color,
-        size: rnd(4, 8),
+        size: rnd(4, 8.5),
         life: rnd(0.28, 0.55),
         maxLife: 0.55,
       });
     }
+  }
+
+  function spawnConfetti(count = 40) {
+    const cols = ['#ff5d6c', '#ffd93b', '#5fd068', '#4d9bff', '#a77bff', '#ff8fc7'];
+    for (let i = 0; i < count; i++) {
+      if (state.confetti.length >= 80) break;
+      state.confetti.push({
+        x: rnd(0, W),
+        y: rnd(-40, H * 0.25),
+        vx: rnd(-110, 110),
+        vy: rnd(80, 240),
+        rot: rnd(0, 6.28),
+        vrot: rnd(-8, 8),
+        w: rnd(6, 12),
+        h: rnd(4, 8),
+        col: cols[rndi(0, cols.length - 1)],
+        life: rnd(1.8, 3.2),
+      });
+    }
+  }
+
+  function spawnCasualties(x, z, count) {
+    for (let i = 0; i < count; i++) {
+      if (state.casualties.length >= 24) break;
+      state.casualties.push({
+        x: x + rnd(-0.6, 0.6),
+        z: z + rnd(-0.2, 0.2),
+        yOff: 18,
+        vx: rnd(-4.2, 4.2),
+        vy: rnd(55, 105),
+        rot: 0,
+        vrot: rnd(-10, 10),
+        life: 0.55,
+        maxLife: 0.55,
+      });
+    }
+  }
+
+  function updateWeaponBadge() {
+    const w = WEAPONS[state.weapon];
+    weaponBadge.textContent = `${w.icon} ${w.name} Lv.${state.weaponLv}`;
+    weaponBadge.classList.add('active');
+  }
+
+  function getCombatStats() {
+    const wDef = WEAPONS[state.weapon];
+    const lvMult = 1 + (state.weaponLv - 1) * 0.16;
+    const fever = state.feverT > 0;
+    const squadStreams = clamp(1 + Math.floor(Math.sqrt(Math.max(1, state.squad)) * 0.8), 1, 8);
+    const streams = clamp(squadStreams + wDef.bonusStreams + (fever ? 2 : 0), 1, 10);
+    const totalVolleyDmg = state.power * (1 + Math.pow(Math.max(1, state.squad), 0.65) * 0.26) * wDef.dmgMult * lvMult * (fever ? 1.5 : 1.0);
+    const perBulletDmg = totalVolleyDmg / streams;
+    const refBulletDmg = Math.max(4, totalVolleyDmg * 0.35);
+    const effRate = state.fireRate * wDef.rateMult * (1 + (state.weaponLv - 1) * 0.08) * (fever ? 1.6 : 1.0) * (state.boostT > 0 ? 1.2 : 1.0);
+    return { wDef, lvMult, fever, streams, totalVolleyDmg, perBulletDmg, refBulletDmg, effRate };
+  }
+
+  function getSquadSlot(i) {
+    if (i === 0) return { sx: 0, sz: 0 };
+    const ring = Math.ceil(i / 7);
+    const ang = i * 2.39996;
+    const rx = Math.min(2.15, 0.42 * Math.sqrt(i));
+    const sx = Math.cos(ang) * rx;
+    const sz = clamp(-0.14 * ring - ((i % 7) * 0.03), -0.95, -0.08);
+    return { sx, sz };
+  }
+
+  function syncSquadBuddies() {
+    const want = clamp(state.squad, 0, MAX_VIS_SQUAD);
+    const heavySlots = Math.min(Math.max(0, want - 1), meta.upgrades.heavy || 0);
+    while (state.buddies.length < want) {
+      const i = state.buddies.length;
+      const slot = getSquadSlot(i);
+      state.buddies.push({
+        x: clamp(state.playerX + slot.sx, -ROAD_HALF + 0.45, ROAD_HALF - 0.45),
+        z: 1.60 + slot.sz,
+        role: 'trooper',
+        hop: 0,
+        hopDelay: 0,
+        muzzle: 0,
+        phase: i * 0.9,
+      });
+    }
+    if (state.buddies.length > want) {
+      state.buddies.length = want;
+    }
+    for (let i = 0; i < state.buddies.length; i++) {
+      state.buddies[i].role = i === 0 ? 'captain' : (i <= heavySlots ? 'heavy' : 'trooper');
+    }
+  }
+
+  function triggerSquadHop() {
+    for (let i = 0; i < state.buddies.length; i++) {
+      state.buddies[i].hop = 1.0;
+      state.buddies[i].hopDelay = Math.min(0.22, i * 0.012);
+    }
+  }
+
+  function addSquad(delta) {
+    if (delta <= 0) return;
+    state.squad = Math.min(220, state.squad + delta);
+    syncSquadBuddies();
+    triggerSquadHop();
+    sfx.triggerPopCascade(Math.min(delta, 7), true);
+  }
+
+  function applySquadLoss(loss) {
+    const actual = Math.min(state.squad, Math.max(1, loss));
+    state.squad = Math.max(0, state.squad - actual);
+    syncSquadBuddies();
+    spawnCasualties(state.playerX, 1.4, Math.min(actual, 4));
+    sfx.triggerPopCascade(Math.min(actual, 5), false);
+    addPopup(state.playerX, 1.5, `-${actual}명`, '#ff5d6c');
+    state.shake = Math.max(state.shake, 0.42);
+    state.hitInvuln = 0.55;
+    sfx.playHit();
+    if (state.squad <= 0) {
+      showEndScreen(false);
+      return true;
+    }
+    return false;
   }
 
   function renderShop() {
@@ -1005,121 +1580,271 @@
     }
   }
 
-  function spawnGatePair(z) {
-    // Classic ad-game shootable gates! One side might start red (-N) and can be shot into blue (+N)!
-    const moving = state.stage >= 2 && Math.random() < 0.35;
-    const makeGate = (side, forceGood) => {
-      const r = Math.random();
-      let op, val, label;
-      if (!forceGood && r < 0.42) {
-        op = '+';
-        val = -rndi(4, 10 + state.stage * 2); // Shootable negative -> turns positive!
-        label = '분대 증원';
-      } else if (r < 0.72) {
-        op = '+';
-        val = rndi(3, 8 + state.stage);
-        label = '분대 증원';
-      } else if (r < 0.88) {
-        op = 'x';
-        val = 2;
-        label = '분대 배율';
-      } else {
-        op = 'pow';
-        val = rndi(8, 16 + state.stage * 4);
-        label = '화력 강화';
-      }
-      return {
-        side, // -1 left, 1 right
-        op, val, label,
-        hits: 0,
-        bounce: 0,
-      };
-    };
-
-    const leftGood = Math.random() < 0.5;
-    state.gates.push({
-      z,
-      passed: false,
-      moving,
-      movePh: Math.random() * Math.PI * 2,
-      left: makeGate(-1, leftGood),
-      right: makeGate(1, !leftGood),
-    });
+  // ---------- Spawners & Structured Encounter Script ----------
+  function makeGatePanel(x0, x1, op, val, label) {
+    return { x0, x1, op, val, label, dmgAcc: 0, tickCd: 0, bounce: 0, flipFlash: 0 };
   }
 
-  function spawnCrate(z) {
-    const types = ['spread', 'rapid', 'laser', 'squad'];
-    const reward = types[rndi(0, types.length - 1)];
-    const hp = Math.round((45 + state.stage * 28) * (1 + state.dist / 160));
-    state.crates.push({
-      x: rnd(-ROAD_HALF + 1.2, ROAD_HALF - 1.2),
-      z,
-      hp, maxHp: hp,
-      reward,
-      hitFlash: 0,
-    });
+  function spawnGatePair(z, opts = {}) {
+    const threeLane = !!opts.threeLane;
+    const moving = !!opts.moving;
+    let panels;
+    if (threeLane) {
+      const w3 = (ROAD_HALF * 2) / 3;
+      const specs = opts.specs || [
+        { op: '+', val: 7, label: '분대 증원' },
+        { op: 'x', val: 2, label: '분대 배율' },
+        { op: '+', val: -7, label: '분대 증원' },
+      ];
+      panels = specs.map((sp, idx) => makeGatePanel(-ROAD_HALF + idx * w3, -ROAD_HALF + (idx + 1) * w3, sp.op, sp.val, sp.label));
+    } else {
+      const specs = opts.specs || [
+        { op: '+', val: -5, label: '분대 증원' },
+        { op: '+', val: 5, label: '분대 증원' },
+      ];
+      panels = [
+        makeGatePanel(-ROAD_HALF, 0, specs[0].op, specs[0].val, specs[0].label),
+        makeGatePanel(0, ROAD_HALF, specs[1].op, specs[1].val, specs[1].label),
+      ];
+    }
+    state.gates.push({ z, passed: false, moving, movePh: Math.random() * Math.PI * 2, panels });
   }
 
-  function spawnHazard(z) {
-    state.hazards.push({
-      x: rnd(-ROAD_HALF + 1.3, ROAD_HALF - 1.3),
-      z,
-      w: 1.9,
-      hit: false,
-    });
+  function spawnLootBarrel(x, z, reward, targetShots = 10) {
+    const hp = Math.max(12, Math.round(state.refBulletDmg * targetShots));
+    state.barrels.push({ x, z, hp, maxHp: hp, reward, hitFlash: 0, bounce: 0 });
   }
 
-  function spawnEnemyWave(z, isMiniBoss = false) {
-    if (isMiniBoss) {
-      const hp = Math.round((260 + state.stage * 160) * 1.4);
+  function spawnWall(x, z, w, targetShots = 10) {
+    const hp = Math.max(16, Math.round(state.refBulletDmg * targetShots));
+    state.walls.push({ x, z, w, hp, maxHp: hp, hitFlash: 0 });
+  }
+
+  function spawnHammer(z, spd = 1.8) {
+    state.hammers.push({ z, spd, ph: Math.random() * Math.PI * 2, hx: 0, hitCd: 0 });
+  }
+
+  function spawnRoller(x, z, w = 3.2) {
+    state.rollers.push({ x, z, w, ph: Math.random() * 5, hit: false });
+  }
+
+  function spawnBoostPad(x, z) {
+    state.pads.push({ x, z, w: 2.0, done: false });
+  }
+
+  function spawnRecruit(x, z, count) {
+    state.recruits.push({ x, z, count, done: false });
+  }
+
+  function spawnMiniSwarm(xCenter, zStart, count) {
+    const baseHp = Math.max(8, (9 + state.stage * 5) * (1 + state.dist / 190));
+    const tints = ['#5fd0a8', '#ff8fa8', '#7dd3fc'];
+    for (let i = 0; i < count; i++) {
+      const x = clamp(xCenter + Math.sin(i * 0.72) * 2.2 + rnd(-0.25, 0.25), -ROAD_HALF + 0.7, ROAD_HALF - 0.7);
       state.enemies.push({
-        x: 0, z,
-        hp, maxHp: hp,
-        scale: 1.55,
-        kind: 'miniboss',
+        x, z: zStart + i * 0.75,
+        hp: baseHp, maxHp: baseHp,
+        scale: 0.62, kind: 'mini',
+        tint: tints[i % tints.length],
         frozen: 0, hitFlash: 0, seed: Math.random() * 10,
       });
-      pushToast('⚔️ 중간 감사관 출현! 처치 시 대량 증원!', 'gold');
-      return;
     }
-    const count = 4 + Math.min(state.stage * 2, 7);
-    const baseHp = (20 + state.stage * 14) * (1 + state.dist / 140);
-    for (let i = 0; i < count; i++) {
+  }
+
+  function spawnEnemyPack(z, kinds) {
+    const baseHp = (18 + state.stage * 11) * (1 + state.dist / 160);
+    for (let i = 0; i < kinds.length; i++) {
+      const kind = kinds[i];
       const col = (i % 4) - 1.5;
       const row = Math.floor(i / 4);
-      const armored = Math.random() < 0.25;
+      const hpMult = kind === 'armored' ? 2.1 : (kind === 'charger' ? 1.55 : 1.0);
+      const sc = kind === 'armored' ? 1.15 : (kind === 'charger' ? 1.05 : 0.88);
       state.enemies.push({
-        x: col * 1.8 + rnd(-0.25, 0.25),
-        z: z + row * 2.2,
-        hp: armored ? baseHp * 2.2 : baseHp,
-        maxHp: armored ? baseHp * 2.2 : baseHp,
-        scale: armored ? 1.15 : 0.88,
-        kind: armored ? 'armored' : 'slime',
+        x: clamp(col * 1.7 + rnd(-0.2, 0.2), -ROAD_HALF + 0.75, ROAD_HALF - 0.75),
+        z: z + row * 2.4,
+        hp: baseHp * hpMult, maxHp: baseHp * hpMult,
+        scale: sc, kind,
+        charging: false,
         frozen: 0, hitFlash: 0, seed: Math.random() * 10,
       });
+    }
+  }
+
+  function spawnMiniBoss(z) {
+    const hp = Math.round((210 + state.stage * 120) * (1 + state.dist / 240));
+    state.enemies.push({
+      x: 0, z,
+      hp, maxHp: hp,
+      scale: 1.55,
+      kind: 'miniboss',
+      frozen: 0, hitFlash: 0, seed: Math.random() * 10,
+    });
+    pushToast('⚔️ 중간 감사관 출현! 처치 시 대량 증원!', 'gold');
+  }
+
+  function buildStageScript() {
+    const st = state.stage;
+    const alt = st % 2 === 0;
+    return [
+      { triggerDist: 24,  kind: 'swarm_boost' },
+      { triggerDist: 52,  kind: 'wall_gate' },
+      { triggerDist: 82,  kind: alt ? 'roller_recruit' : 'hammer_recruit' },
+      { triggerDist: 114, kind: 'miniboss_squad' },
+      { triggerDist: 144, kind: 'weapon_chargers' },
+      { triggerDist: 176, kind: 'flip_puzzle' },
+      { triggerDist: 208, kind: alt ? 'hammer_fever' : 'roller_fever' },
+      { triggerDist: 240, kind: 'climax_gate' },
+    ];
+  }
+
+  function spawnBeat(beat) {
+    const st = state.stage;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    switch (beat.kind) {
+      case 'swarm_boost': {
+        spawnMiniSwarm(side * 0.6, 62, 12 + Math.min(st, 6));
+        spawnBoostPad(-side * 1.8, 65);
+        spawnRecruit(side * 1.9, 68, 3 + Math.floor(st / 2));
+        break;
+      }
+      case 'wall_gate': {
+        if (st >= 2) {
+          spawnWall(0, 63, 2.5, 11);
+          const specs = Math.random() < 0.5
+            ? [{ op: '+', val: 6 + st, label: '분대 증원' }, { op: 'x', val: 2, label: '분대 배율' }, { op: '+', val: -(5 + st), label: '분대 증원' }]
+            : [{ op: '+', val: -(5 + st), label: '분대 증원' }, { op: 'x', val: 2, label: '분대 배율' }, { op: 'pow', val: 10 + st * 2, label: '화력 강화' }];
+          spawnGatePair(70, { threeLane: true, specs });
+        } else {
+          spawnWall(side * 2.1, 63, 2.8, 10);
+          const leftGood = side < 0;
+          spawnGatePair(70, {
+            specs: leftGood
+              ? [{ op: 'x', val: 2, label: '분대 배율' }, { op: '+', val: 5, label: '분대 증원' }]
+              : [{ op: '+', val: 5, label: '분대 증원' }, { op: 'x', val: 2, label: '분대 배율' }],
+          });
+        }
+        break;
+      }
+      case 'hammer_recruit': {
+        spawnHammer(68, 1.75 + Math.min(st * 0.08, 0.7));
+        spawnRecruit(0, 64, 4 + Math.floor(st / 2));
+        break;
+      }
+      case 'roller_recruit': {
+        spawnRoller(side * 1.9, 68, 3.3);
+        spawnRecruit(side * 1.9, 63, 4 + Math.floor(st / 2));
+        break;
+      }
+      case 'miniboss_squad': {
+        spawnLootBarrel(side * 2.4, 62, 'squad', 11);
+        spawnEnemyPack(64, ['slime', 'slime', 'slime', 'slime']);
+        spawnMiniBoss(68);
+        break;
+      }
+      case 'weapon_chargers': {
+        const pool = ['laser', 'launcher', 'spread', 'rapid'];
+        const pick = pool[(st + (state.weapon === 'laser' ? 1 : 0)) % pool.length];
+        spawnLootBarrel(-side * 2.0, 62, pick, 12);
+        spawnEnemyPack(67, ['armored', 'slime', 'armored', 'charger', 'charger']);
+        break;
+      }
+      case 'flip_puzzle': {
+        const redVal = -(8 + st);
+        if (st >= 2) {
+          spawnGatePair(70, {
+            threeLane: true,
+            moving: st >= 3,
+            specs: [
+              { op: '÷', val: 2, label: '감사 삭감' },
+              { op: 'x', val: 2, label: '분대 배율' },
+              { op: '+', val: redVal, label: '분대 증원' },
+            ],
+          });
+        } else {
+          spawnGatePair(70, {
+            specs: side < 0
+              ? [{ op: '+', val: redVal, label: '분대 증원' }, { op: '+', val: 5, label: '분대 증원' }]
+              : [{ op: '+', val: 5, label: '분대 증원' }, { op: '+', val: redVal, label: '분대 증원' }],
+          });
+        }
+        break;
+      }
+      case 'hammer_fever': {
+        spawnLootBarrel(-side * 2.0, 63, 'fever', 10);
+        spawnHammer(67, 1.9 + Math.min(st * 0.08, 0.7));
+        spawnMiniSwarm(0, 71, 8);
+        break;
+      }
+      case 'roller_fever': {
+        spawnLootBarrel(-side * 2.0, 63, 'fever', 10);
+        spawnRoller(side * 1.8, 67, 3.2);
+        spawnMiniSwarm(0, 71, 8);
+        break;
+      }
+      case 'climax_gate': {
+        const powVal = 12 + st * 3;
+        spawnGatePair(68, {
+          specs: side < 0
+            ? [{ op: 'x', val: 2, label: '분대 배율' }, { op: 'pow', val: powVal, label: '화력 강화' }]
+            : [{ op: 'pow', val: powVal, label: '화력 강화' }, { op: 'x', val: 2, label: '분대 배율' }],
+        });
+        break;
+      }
     }
   }
 
   function spawnBoss() {
-    const hp = Math.round(1400 * Math.pow(1.55, state.stage - 1));
+    const hp = Math.round(950 * Math.pow(1.30, state.stage - 1));
     state.boss = {
-      x: 0, z: 36,
+      x: 0, z: 38,
       hp, maxHp: hp,
       frozen: 0, hitFlash: 0,
-      shootT: 1.4,
+      shootT: 1.3,
+      rage: false,
+      patternStep: 0,
+      warnLaneX: 0,
+      warnTimer: 0,
+      burstLeft: 0,
+      burstCd: 0,
     };
     state.gates = [];
-    state.crates = [];
-    state.hazards = [];
+    state.barrels = [];
+    state.walls = [];
+    state.hammers = [];
+    state.rollers = [];
+    state.pads = [];
+    state.recruits = [];
     state.enemies = state.enemies.filter(e => e.z > 1.8 && e.z < 26);
-    bossName.textContent = `👑 최종 감사관 Lv.${state.stage}`;
+
+    const names = ['👑 최종 감사관 부엉이', '🦀 해변 집행 킹크랩', '⛄ 설원 골렘 감사관'];
+    const variant = (state.stage - 1) % 3;
+    bossName.textContent = `${names[variant]} Lv.${state.stage}`;
     bossWrap.classList.add('active');
-    pushToast('👑 최종 감사관 출현! 붉은 도장을 피하며 집중 사격!', 'bad');
+    pushToast(`${names[variant]} 출현! 집중 사격!`, 'bad');
+  }
+
+  function startBonusRush() {
+    state.mode = 'bonus';
+    state.bonusTimer = 5.0;
+    state.boss = null;
+    state.bossShots = [];
+    state.enemies = [];
+    bossWrap.classList.remove('active');
+
+    const stats = getCombatStats();
+    const dps = Math.max(120, stats.totalVolleyDmg * stats.effRate);
+    state.vaults = [
+      { x: 0, z: 20, hp: Math.round(dps * 0.9), maxHp: Math.round(dps * 0.9), bonusContracts: 12 + state.stage * 3, label: '×1.5 보너스 금고', hitFlash: 0 },
+      { x: 0, z: 36, hp: Math.round(dps * 1.5), maxHp: Math.round(dps * 1.5), bonusContracts: 22 + state.stage * 5, label: '×2.0 황금 금고', hitFlash: 0 },
+      { x: 0, z: 52, hp: Math.round(dps * 2.3), maxHp: Math.round(dps * 2.3), bonusContracts: 40 + state.stage * 8, label: '×3.0 대감사 금고', hitFlash: 0 },
+    ];
+    pushToast('🎁 보너스 러시! 남은 분대로 황금 금고를 돌파하세요!', 'gold');
   }
 
   function spawnContracts(x, z, count) {
     const bonus = 1 + (meta.upgrades.gold || 0) * 0.25;
     for (let i = 0; i < count; i++) {
+      if (state.papers.length >= 45) break;
       state.papers.push({
         x: x + rnd(-0.6, 0.6),
         z: z + rnd(-0.6, 0.6),
@@ -1133,6 +1858,130 @@
     }
   }
 
+  function explodeAt(x, z, dmg, radius) {
+    sfx.playExplosion();
+    addBurst(x, z, '#ff9f43', 14);
+    addBurst(x, z, '#ffd93b', 8);
+    state.shake = Math.max(state.shake, 0.22);
+
+    // Splash enemies
+    for (let j = 0; j < state.enemies.length; j++) {
+      const e = state.enemies[j];
+      if (e.frozen > 0) continue;
+      if (Math.hypot(e.x - x, e.z - z) <= radius + e.scale * 0.5) {
+        e.hp -= dmg;
+        e.hitFlash = 1;
+        if (e.hp <= 0) handleEnemyKilled(e);
+      }
+    }
+    // Splash walls
+    for (let j = state.walls.length - 1; j >= 0; j--) {
+      const w = state.walls[j];
+      if (Math.abs(w.z - z) <= radius && Math.abs(w.x - x) <= w.w * 0.5 + radius) {
+        w.hp -= dmg;
+        w.hitFlash = 1;
+        if (w.hp <= 0) {
+          addBurst(w.x, w.z, '#e6c88f', 12);
+          spawnContracts(w.x, w.z, 3);
+          state.walls.splice(j, 1);
+        }
+      }
+    }
+    // Splash boss
+    if (state.boss && state.boss.frozen <= 0) {
+      const bs = state.boss;
+      if (Math.hypot(bs.x - x, bs.z - z) <= radius + 2.2) {
+        damageBoss(dmg);
+      }
+    }
+    // Splash vaults
+    for (let j = state.vaults.length - 1; j >= 0; j--) {
+      const v = state.vaults[j];
+      if (Math.hypot(v.x - x, v.z - z) <= radius + 1.8) {
+        damageVault(j, dmg);
+      }
+    }
+  }
+
+  function handleEnemyKilled(e) {
+    e.frozen = 0.22;
+    state.kills++;
+    state.combo++;
+    state.comboT = 2.5;
+    addFever(e.kind === 'miniboss' ? 35 : (e.kind === 'mini' ? 3 : 6));
+    sfx.playPop(e.kind === 'miniboss');
+    addBurst(e.x, e.z, '#ff8fc7', e.kind === 'miniboss' ? 18 : 6);
+    spawnContracts(e.x, e.z, e.kind === 'miniboss' ? 12 : (e.kind === 'armored' || e.kind === 'charger' ? 3 : 1));
+    if (e.kind === 'miniboss') {
+      const rescue = 6 + state.stage * 2;
+      addSquad(rescue);
+      pushToast(`🎉 중간 감사관 처치! 분대 +${rescue}명!`, 'gold');
+    }
+  }
+
+  function damageBoss(dmg) {
+    const bs = state.boss;
+    if (!bs || bs.frozen > 0) return;
+    bs.hp -= dmg;
+    bs.hitFlash = 1;
+    if (!bs.rage && bs.hp > 0 && bs.hp <= bs.maxHp * 0.5) {
+      bs.rage = true;
+      state.shake = 0.5;
+      sfx.playFever();
+      pushToast('💢 최종 감사관 분노! 예고 레인 공격 주의!', 'bad');
+    }
+    if (bs.hp <= 0) {
+      bs.hp = 0;
+      bs.frozen = 0.65;
+      bs.warnTimer = 0;
+      bs.burstLeft = 0;
+      state.shake = 0.7;
+      sfx.playPop(true);
+      addBurst(bs.x, bs.z, '#ffd93b', 26);
+      spawnContracts(bs.x, bs.z, 20);
+      spawnConfetti(60);
+    }
+  }
+
+  function damageVault(idx, dmg) {
+    const v = state.vaults[idx];
+    if (!v) return;
+    v.hp -= dmg;
+    v.hitFlash = 1;
+    if (v.hp <= 0) {
+      state.contracts += v.bonusContracts;
+      spawnContracts(v.x, v.z, 10);
+      addBurst(v.x, v.z, '#ffd93b', 22);
+      spawnConfetti(25);
+      addPopup(v.x, v.z, `+${v.bonusContracts}📜!`, '#ffd93b');
+      sfx.playExplosion();
+      sfx.playGate(true);
+      state.shake = 0.4;
+      state.vaults.splice(idx, 1);
+    }
+  }
+
+  function applyBarrelReward(b) {
+    sfx.playCrate();
+    addBurst(b.x, b.z, '#ffd93b', 14);
+    if (b.reward === 'squad') {
+      const add = 5 + state.stage;
+      addSquad(add);
+      pushToast(`🛢️ 분대원 구출! +${add}명`, 'good');
+    } else if (b.reward === 'fever') {
+      addFever(48);
+      pushToast('🔥 피버 코어 충전! +48%', 'gold');
+    } else {
+      const wasNormal = state.weapon === 'normal';
+      state.weapon = b.reward;
+      state.weaponLv = Math.min(5, state.weaponLv + (wasNormal ? 0 : 1));
+      updateWeaponBadge();
+      const w = WEAPONS[b.reward];
+      pushToast(`🛢️ ${w.icon} ${w.name} Lv.${state.weaponLv}!`, 'gold');
+    }
+    addFever(12);
+  }
+
   function resetGame(nextStage = false) {
     if (!nextStage) state.stage = meta.stage;
     state.dist = 0;
@@ -1140,12 +1989,13 @@
     state.targetX = 0;
     state.camX = 0;
     state.bend = 0;
-    state.squad = 3 + (meta.upgrades.squad || 0);
-    state.power = Math.round((16 + (state.stage - 1) * 6) * (1 + (meta.upgrades.power || 0) * 0.2));
+    state.squad = 3 + (meta.upgrades.squad || 0) * 2;
+    state.power = Math.round((16 + (state.stage - 1) * 5) * (1 + (meta.upgrades.power || 0) * 0.22));
     state.weapon = 'normal';
-    state.weaponTimer = 0;
+    state.weaponLv = 1;
     state.fireRate = 6.2 * (1 + (meta.upgrades.rate || 0) * 0.12);
     state.fireAcc = 0;
+    state.boostT = 0;
     state.fever = 0;
     state.feverT = 0;
     state.combo = 0;
@@ -1154,29 +2004,54 @@
     state.kills = 0;
     state.shake = 0;
     state.hitInvuln = 0;
+    state.bonusTimer = 0;
+    state.droneT = 0.2;
+    state.heavyT = 0.8;
+
+    state.buddies = [];
+    state.drones = [];
+    const droneCnt = Math.min(2, meta.upgrades.drone || 0);
+    for (let i = 0; i < droneCnt; i++) {
+      state.drones.push({ x: (i === 0 ? -1.15 : 1.15), z: 1.58 });
+    }
+
     state.gates = [];
-    state.crates = [];
-    state.hazards = [];
+    state.barrels = [];
+    state.walls = [];
+    state.hammers = [];
+    state.rollers = [];
+    state.pads = [];
+    state.recruits = [];
+    state.vaults = [];
     state.enemies = [];
     state.bullets = [];
+    state.rockets = [];
     state.bossShots = [];
     state.papers = [];
     state.particles = [];
     state.popups = [];
+    state.casualties = [];
+    state.confetti = [];
     state.boss = null;
-    state.nextGateDist = 28;
-    state.nextWaveDist = 18;
-    state.nextCrateDist = 48;
-    state.nextHazDist = 72;
-    state.miniBossSpawned = false;
+
+    syncSquadBuddies();
+    state.refBulletDmg = getCombatStats().refBulletDmg;
+
+    state.script = buildStageScript();
+    state.scriptIdx = 0;
 
     bossWrap.classList.remove('active');
-    weaponBadge.classList.remove('active');
+    updateWeaponBadge();
 
-    // Pre-populate initial track
-    spawnGatePair(28);
-    spawnGatePair(62);
-    spawnEnemyWave(44, false);
+    // Beat 0: Early weapon barrel + mini slimes + shootable flip gate
+    const side0 = Math.random() < 0.5 ? -1 : 1;
+    spawnLootBarrel(side0 * 2.0, 26, Math.random() < 0.5 ? 'rapid' : 'spread', 8);
+    spawnMiniSwarm(-side0 * 1.9, 28, 5);
+    spawnGatePair(46, {
+      specs: side0 < 0
+        ? [{ op: '+', val: -4, label: '분대 증원' }, { op: '+', val: 4, label: '분대 증원' }]
+        : [{ op: '+', val: 4, label: '분대 증원' }, { op: '+', val: -4, label: '분대 증원' }],
+    });
 
     state.mode = 'playing';
     overlay.classList.add('hidden');
@@ -1194,6 +2069,7 @@
   }
 
   function showEndScreen(victory) {
+    if (state.mode === 'victory' || state.mode === 'gameover') return;
     state.mode = victory ? 'victory' : 'gameover';
     bossWrap.classList.remove('active');
     weaponBadge.classList.remove('active');
@@ -1207,13 +2083,14 @@
     saveMeta();
     renderShop();
 
+    const stats = getCombatStats();
     ovBadge.textContent = victory ? `STAGE ${String(state.stage).padStart(2, '0')} CLEAR!` : 'MISSION FAILED';
     ovTitle.textContent = victory ? '🎉 집행 완료!' : '💦 분대 전멸...';
     ovDesc.innerHTML = victory
-      ? '최종 감사관을 깔끔하게 제압했습니다!<br/>모은 계약서로 분대를 강화하고 다음 스테이지로 도전하세요.'
+      ? '최종 감사관과 보너스 금고까지 완벽하게 제압했습니다!<br/>계약서로 분대와 드론·중화기 요원을 강화하세요.'
       : `아쉽네요! 아래 <b>📜 계약서 영구 강화</b>에서 업그레이드하세요. 위로금 +${consolation}장 지급!`;
     ovStats.style.display = 'grid';
-    stPower.textContent = Math.round(state.power * Math.sqrt(Math.max(1, state.squad))).toLocaleString();
+    stPower.textContent = Math.round(stats.totalVolleyDmg * stats.effRate).toLocaleString();
     stContracts.textContent = '+' + state.contracts.toLocaleString();
     stKills.textContent = state.kills.toLocaleString();
     btnStart.textContent = victory ? `STAGE ${String(state.stage + 1).padStart(2, '0')} 출발!` : '강화 후 다시 도전!';
@@ -1231,10 +2108,13 @@
 
   function updateHUD() {
     const th = THEMES[(state.stage - 1) % THEMES.length];
+    const stats = getCombatStats();
     uiSquad.textContent = state.squad.toLocaleString();
-    uiPower.textContent = Math.round(state.power * (1 + state.squad * 0.12)).toLocaleString();
+    uiPower.textContent = Math.round(stats.totalVolleyDmg).toLocaleString();
     uiContracts.textContent = state.contracts.toLocaleString();
-    uiStage.textContent = `STAGE ${String(state.stage).padStart(2, '0')} · ${th.name}`;
+    uiStage.textContent = state.mode === 'bonus'
+      ? `STAGE ${String(state.stage).padStart(2, '0')} · 🎁 보너스 러시!`
+      : `STAGE ${String(state.stage).padStart(2, '0')} · ${th.name}`;
     const pct = clamp(Math.round((state.dist / STAGE_LENGTH) * 100), 0, 100);
     uiDist.textContent = pct + '%';
     uiProg.style.width = pct + '%';
@@ -1258,7 +2138,7 @@
     sfx.init();
   });
   window.addEventListener('pointermove', (e) => {
-    if (!dragging || state.mode !== 'playing') return;
+    if (!dragging || (state.mode !== 'playing' && state.mode !== 'bonus')) return;
     const dx = e.clientX - lastPX;
     lastPX = e.clientX;
     state.targetX = clamp(state.targetX + dx * 0.022, -ROAD_HALF + 0.6, ROAD_HALF - 0.6);
@@ -1295,13 +2175,13 @@
   function resetLocalMetaState() {
     meta.stage = 1;
     meta.wallet = 0;
-    meta.upgrades = { squad: 0, power: 0, rate: 0, gold: 0 };
+    meta.upgrades = { squad: 0, power: 0, rate: 0, gold: 0, drone: 0, heavy: 0 };
     try {
       localStorage.removeItem('silent_executor_save_v2');
       localStorage.removeItem('tiny_squad_save_v3');
       localStorage.removeItem('neoburi:best:silent-executor');
     } catch (e) {}
-    if (state.mode !== 'playing') {
+    if (state.mode !== 'playing' && state.mode !== 'bonus') {
       state.mode = 'title';
       state.stage = 1;
       btnStart.textContent = '집행 개시! (START)';
@@ -1363,350 +2243,17 @@
     }
   }
 
-  function update(dt) {
-    state.time += dt;
-    if (state.mode !== 'playing') return;
+  function findDroneTarget() {
+    let best = null, bestZ = 52;
+    for (const b of state.barrels) if (b.z > 2.2 && b.z < bestZ) { bestZ = b.z; best = b; }
+    for (const w of state.walls)   if (w.z > 2.2 && w.z < bestZ) { bestZ = w.z; best = w; }
+    for (const e of state.enemies) if (e.frozen <= 0 && e.z > 2.0 && e.z < bestZ) { bestZ = e.z; best = e; }
+    if (state.boss && state.boss.frozen <= 0 && state.boss.z < bestZ) { bestZ = state.boss.z; best = state.boss; }
+    for (const v of state.vaults)  if (v.z > 2.2 && v.z < bestZ) { bestZ = v.z; best = v; }
+    return best;
+  }
 
-    const fever = state.feverT > 0;
-    if (fever) state.feverT = Math.max(0, state.feverT - dt);
-    if (state.comboT > 0) {
-      state.comboT -= dt;
-      if (state.comboT <= 0) state.combo = 0;
-    }
-    if (state.hitInvuln > 0) state.hitInvuln = Math.max(0, state.hitInvuln - dt);
-    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 3.2);
-
-    if (state.weaponTimer > 0) {
-      state.weaponTimer -= dt;
-      if (state.weaponTimer <= 0) {
-        state.weapon = 'normal';
-        weaponBadge.classList.remove('active');
-      } else {
-        const w = WEAPONS[state.weapon];
-        weaponBadge.textContent = `${w.icon} ${w.name} (${state.weaponTimer.toFixed(1)}s)`;
-      }
-    }
-
-    sfx.updateBGM(dt, true, fever);
-
-    // Steering
-    if (keys.left) state.targetX -= 12 * dt;
-    if (keys.right) state.targetX += 12 * dt;
-    state.targetX = clamp(state.targetX, -ROAD_HALF + 0.6, ROAD_HALF - 0.6);
-    state.playerX += (state.targetX - state.playerX) * Math.min(1, dt * 16);
-    state.camX += (state.playerX * 0.38 - state.camX) * Math.min(1, dt * 8);
-    state.bend = Math.sin(state.dist * 0.018) * 0.55;
-
-    const baseSpd = state.speed + Math.min(state.stage - 1, 10) * 0.45;
-    const rampK = Math.min(1, 0.55 + state.dist / 120);
-    const curSpeed = state.boss ? 0 : baseSpd * rampK * (fever ? 1.2 : 1);
-    const adv = curSpeed * dt;
-    state.dist += adv;
-
-    // Spawning
-    if (!state.boss && state.dist < STAGE_LENGTH - 70) {
-      if (state.dist >= state.nextGateDist) {
-        state.nextGateDist += 34;
-        spawnGatePair(68);
-      }
-      if (!state.miniBossSpawned && state.dist >= STAGE_LENGTH * 0.48) {
-        state.miniBossSpawned = true;
-        spawnEnemyWave(62, true);
-      } else if (state.dist >= state.nextWaveDist) {
-        state.nextWaveDist += 22;
-        spawnEnemyWave(66, false);
-      }
-      if (state.dist >= state.nextCrateDist) {
-        state.nextCrateDist += 42;
-        spawnCrate(68);
-      }
-      if (state.stage >= 2 && state.dist >= state.nextHazDist) {
-        state.nextHazDist += 38;
-        spawnHazard(68);
-      }
-    }
-
-    if (!state.boss && state.dist >= STAGE_LENGTH) {
-      spawnBoss();
-    }
-
-    // Auto-fire
-    const wDef = WEAPONS[state.weapon];
-    const effRate = state.fireRate * wDef.rateMult * (fever ? 1.65 : 1.0);
-    state.fireAcc += dt * effRate;
-    if (state.fireAcc >= 1) {
-      state.fireAcc -= 1;
-      const squadFactor = 1 + Math.min(state.squad, 40) * 0.14;
-      const dmg = state.power * squadFactor * wDef.dmgMult * (fever ? 1.5 : 1.0);
-      const count = wDef.spread + (fever ? 1 : 0);
-      for (let i = 0; i < count; i++) {
-        const off = (i - (count - 1) * 0.5) * 0.48;
-        state.bullets.push({
-          x: state.playerX + off,
-          z: 2.2,
-          vz: 54,
-          dmg,
-          pierce: wDef.pierce + (fever ? 2 : 0),
-          color: fever ? '#ffd93b' : wDef.color,
-        });
-      }
-      sfx.playShot(fever);
-    }
-
-    // Update Gates
-    for (let i = state.gates.length - 1; i >= 0; i--) {
-      const g = state.gates[i];
-      g.z -= adv;
-      if (g.left.bounce > 0) g.left.bounce = Math.max(0, g.left.bounce - dt * 6);
-      if (g.right.bounce > 0) g.right.bounce = Math.max(0, g.right.bounce - dt * 6);
-
-      if (!g.passed && g.z <= 1.85) {
-        g.passed = true;
-        const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.85 : 0;
-        const chosen = (state.playerX - shift) < 0 ? g.left : g.right;
-        let val = chosen.val;
-        if (fever && chosen.op === '+' && val < 0) val = Math.abs(val) + 4;
-
-        let good = true;
-        if (chosen.op === '+') {
-          state.squad = Math.max(1, state.squad + val);
-          good = val >= 0;
-          pushToast(`${chosen.label} ${val >= 0 ? '+' : ''}${val}`, good ? 'good' : 'bad');
-        } else if (chosen.op === 'x') {
-          state.squad = Math.min(180, state.squad * val);
-          pushToast(`${chosen.label} ×${val}!`, 'gold');
-        } else if (chosen.op === 'pow') {
-          state.power += val;
-          pushToast(`화력 강화 +${val}!`, 'gold');
-        }
-        sfx.playGate(good);
-        if (good) { addFever(14); addBurst(state.playerX, 1.5, '#6fe3c4', 10); }
-        else { state.shake = 0.25; }
-      }
-      if (g.passed || g.z < 0) state.gates.splice(i, 1);
-    }
-
-    // Update Crates
-    for (let i = state.crates.length - 1; i >= 0; i--) {
-      const c = state.crates[i];
-      c.z -= adv;
-      if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - dt * 8);
-      if (c.z < 1.6) state.crates.splice(i, 1);
-    }
-
-    // Update Hazards
-    for (let i = state.hazards.length - 1; i >= 0; i--) {
-      const h = state.hazards[i];
-      h.z -= adv;
-      if (!h.hit && h.z <= 1.9 && h.z >= 1.0 && Math.abs(h.x - state.playerX) < h.w * 0.65) {
-        h.hit = true;
-        if (state.hitInvuln <= 0 && !fever) {
-          const loss = Math.max(1, Math.ceil(state.squad * 0.22));
-          state.squad = Math.max(0, state.squad - loss);
-          state.shake = 0.4;
-          state.hitInvuln = 0.6;
-          sfx.playHit();
-          addPopup(state.playerX, 1.5, `-${loss}명`, '#ff5d6c');
-          if (state.squad <= 0) { showEndScreen(false); return; }
-        }
-      }
-      if (h.z < 1.0) state.hazards.splice(i, 1);
-    }
-
-    // Update Bullets
-    for (let i = state.bullets.length - 1; i >= 0; i--) {
-      const b = state.bullets[i];
-      b.z += b.vz * dt;
-      let remove = false;
-
-      // 1. Shootable Gates!
-      for (const g of state.gates) {
-        if (g.passed) continue;
-        if (Math.abs(b.z - g.z) < 1.4) {
-          const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.85 : 0;
-          const side = (b.x - shift) < 0 ? g.left : g.right;
-          if (side.op === '+' || side.op === 'pow') {
-            side.hits++;
-            if (side.hits % 2 === 0) {
-              side.val += 1;
-              side.bounce = 1;
-              sfx.playGateTick(side.val);
-            }
-            remove = true;
-            break;
-          }
-        }
-      }
-
-      // 2. Crates
-      if (!remove) {
-        for (let j = state.crates.length - 1; j >= 0; j--) {
-          const c = state.crates[j];
-          if (Math.abs(b.z - c.z) < 1.5 && Math.abs(b.x - c.x) < 1.15) {
-            c.hp -= b.dmg;
-            c.hitFlash = 1;
-            b.pierce--;
-            if (c.hp <= 0) {
-              sfx.playCrate();
-              addBurst(c.x, c.z, '#ffd93b', 12);
-              if (c.reward === 'squad') {
-                const add = 4 + state.stage;
-                state.squad += add;
-                pushToast(`📦 분대원 구출! +${add}명`, 'good');
-              } else {
-                state.weapon = c.reward;
-                state.weaponTimer = 9.0;
-                const w = WEAPONS[c.reward];
-                weaponBadge.textContent = `${w.icon} ${w.name} (9.0s)`;
-                weaponBadge.classList.add('active');
-                pushToast(`📦 ${w.icon} ${w.name} 획득!`, 'gold');
-              }
-              addFever(12);
-              state.crates.splice(j, 1);
-            }
-            if (b.pierce <= 0) { remove = true; break; }
-          }
-        }
-      }
-
-      // 3. Boss
-      if (!remove && state.boss && state.boss.frozen <= 0) {
-        const bs = state.boss;
-        if (Math.abs(b.z - bs.z) < 2.6 && Math.abs(b.x - bs.x) < 2.5) {
-          bs.hp -= b.dmg;
-          bs.hitFlash = 1;
-          b.pierce--;
-          if (bs.hp <= 0) {
-            bs.hp = 0;
-            bs.frozen = 0.75;
-            state.shake = 0.65;
-            sfx.playPop(true);
-            addBurst(bs.x, bs.z, '#ffd93b', 24);
-            spawnContracts(bs.x, bs.z, 22);
-          }
-          if (b.pierce <= 0) remove = true;
-        }
-      }
-
-      // 4. Enemies
-      if (!remove) {
-        for (let j = 0; j < state.enemies.length; j++) {
-          const e = state.enemies[j];
-          if (e.frozen > 0) continue;
-          if (Math.abs(b.z - e.z) < 1.4 && Math.abs(b.x - e.x) < e.scale + 0.55) {
-            e.hp -= b.dmg;
-            e.hitFlash = 1;
-            b.pierce--;
-            if (e.hp <= 0) {
-              e.frozen = 0.22;
-              state.kills++;
-              state.combo++;
-              state.comboT = 2.5;
-              addFever(e.kind === 'miniboss' ? 35 : 6);
-              sfx.playPop(e.kind === 'miniboss');
-              addBurst(e.x, e.z, '#ff8fc7', e.kind === 'miniboss' ? 18 : 7);
-              spawnContracts(e.x, e.z, e.kind === 'miniboss' ? 12 : (e.kind === 'armored' ? 4 : 2));
-              if (e.kind === 'miniboss') {
-                const rescue = 6 + state.stage * 2;
-                state.squad += rescue;
-                pushToast(`🎉 중간 감사관 처치! 분대 +${rescue}명!`, 'gold');
-              }
-            }
-            if (b.pierce <= 0) { remove = true; break; }
-          }
-        }
-      }
-
-      if (remove || b.z > 74) state.bullets.splice(i, 1);
-    }
-
-    // Update Enemies
-    for (let i = state.enemies.length - 1; i >= 0; i--) {
-      const e = state.enemies[i];
-      if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt * 8);
-      if (e.frozen > 0) {
-        e.frozen -= dt;
-        if (e.frozen <= 0) state.enemies.splice(i, 1);
-        continue;
-      }
-      e.z -= (adv + 3.2 * dt);
-      if (e.z <= 1.9 && e.z >= 0.9 && Math.abs(e.x - state.playerX) < 1.3) {
-        if (state.hitInvuln <= 0 && !fever) {
-          const dmg = e.kind === 'miniboss' ? 5 : (e.kind === 'armored' ? 3 : 1);
-          state.squad = Math.max(0, state.squad - dmg);
-          state.shake = 0.35;
-          state.hitInvuln = 0.45;
-          sfx.playHit();
-          addPopup(state.playerX, 1.5, `-${dmg}명`, '#ff5d6c');
-          if (state.squad <= 0) { showEndScreen(false); return; }
-        }
-        e.frozen = 0.14;
-      }
-      if (e.z < 1.0) state.enemies.splice(i, 1);
-    }
-
-    // Update Boss & Boss Shots
-    if (state.boss) {
-      const bs = state.boss;
-      if (bs.hitFlash > 0) bs.hitFlash = Math.max(0, bs.hitFlash - dt * 8);
-      if (bs.frozen > 0) {
-        bs.frozen -= dt;
-        if (bs.frozen <= 0) { showEndScreen(true); return; }
-      } else {
-        bs.z = Math.max(12, bs.z - 2.6 * dt);
-        bs.x = Math.sin(state.time * 1.4) * 2.4;
-        bs.shootT -= dt;
-        if (bs.shootT <= 0) {
-          bs.shootT = Math.max(0.85, 1.7 - state.stage * 0.08);
-          state.bossShots.push({ x: bs.x, z: bs.z - 1.5, vz: 18 });
-        }
-        const ratio = clamp(bs.hp / bs.maxHp, 0, 1);
-        bossFill.style.width = (ratio * 100).toFixed(1) + '%';
-        bossHpTxt.textContent = Math.ceil(ratio * 100) + '%';
-      }
-    }
-
-    for (let i = state.bossShots.length - 1; i >= 0; i--) {
-      const s = state.bossShots[i];
-      s.z -= s.vz * dt;
-      if (s.z <= 1.9 && s.z >= 0.8 && Math.abs(s.x - state.playerX) < 1.2) {
-        state.bossShots.splice(i, 1);
-        if (state.hitInvuln <= 0 && !fever) {
-          const loss = Math.max(1, Math.ceil(state.squad * 0.18));
-          state.squad = Math.max(0, state.squad - loss);
-          state.shake = 0.35;
-          state.hitInvuln = 0.55;
-          sfx.playHit();
-          addPopup(state.playerX, 1.5, `-${loss}명`, '#ff5d6c');
-          if (state.squad <= 0) { showEndScreen(false); return; }
-        }
-        continue;
-      }
-      if (s.z < 0.8) state.bossShots.splice(i, 1);
-    }
-
-    // Update Floating Contract Papers (Magnetic Pull)
-    for (let i = state.papers.length - 1; i >= 0; i--) {
-      const p = state.papers[i];
-      p.age += dt;
-      if (p.age < 0.25) {
-        p.x += p.vx * dt;
-        p.yOff += p.vy * dt;
-        p.vy -= 180 * dt;
-      } else {
-        const pull = Math.min(1, dt * 11);
-        p.x += (state.playerX - p.x) * pull;
-        p.z += (1.2 - p.z) * pull;
-        p.yOff += (22 - p.yOff) * pull;
-        if (Math.hypot(p.x - state.playerX, p.z - 1.2) < 0.9 || p.age > 1.2) {
-          state.contracts += p.val;
-          sfx.playCollect();
-          state.papers.splice(i, 1);
-        }
-      }
-    }
-
-    // Update Particles & Popups
+  function updateEffects(dt) {
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const pt = state.particles[i];
       pt.life -= dt;
@@ -1721,6 +2268,595 @@
       pp.yOff += 42 * dt;
       if (pp.life <= 0) state.popups.splice(i, 1);
     }
+    for (let i = state.casualties.length - 1; i >= 0; i--) {
+      const c = state.casualties[i];
+      c.life -= dt;
+      c.x += c.vx * dt;
+      c.yOff += c.vy * dt;
+      c.vy -= 240 * dt;
+      c.rot += c.vrot * dt;
+      if (c.life <= 0) state.casualties.splice(i, 1);
+    }
+    for (let i = state.confetti.length - 1; i >= 0; i--) {
+      const cf = state.confetti[i];
+      cf.life -= dt;
+      cf.x += cf.vx * dt;
+      cf.y += cf.vy * dt;
+      cf.vy += 120 * dt;
+      cf.vx *= 0.99;
+      cf.rot += cf.vrot * dt;
+      if (cf.life <= 0 || cf.y > H + 30) state.confetti.splice(i, 1);
+    }
+  }
+
+  function update(dt) {
+    state.time += dt;
+    updateEffects(dt);
+
+    if (state.mode !== 'playing' && state.mode !== 'bonus') return;
+
+    const isBonus = state.mode === 'bonus';
+    const fever = state.feverT > 0;
+    if (fever) state.feverT = Math.max(0, state.feverT - dt);
+    if (state.boostT > 0) state.boostT = Math.max(0, state.boostT - dt);
+    if (state.comboT > 0) {
+      state.comboT -= dt;
+      if (state.comboT <= 0) state.combo = 0;
+    }
+    if (state.hitInvuln > 0) state.hitInvuln = Math.max(0, state.hitInvuln - dt);
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 3.2);
+
+    sfx.updateBGM(dt, true, fever);
+
+    // Steering
+    if (keys.left) state.targetX -= 12.5 * dt;
+    if (keys.right) state.targetX += 12.5 * dt;
+    state.targetX = clamp(state.targetX, -ROAD_HALF + 0.6, ROAD_HALF - 0.6);
+    state.playerX += (state.targetX - state.playerX) * Math.min(1, dt * 16);
+    state.camX += (state.playerX * 0.38 - state.camX) * Math.min(1, dt * 8);
+    state.bend = isBonus ? 0 : Math.sin(state.dist * 0.018) * 0.55;
+
+    // Update trailing swarm formation & drone positions
+    for (let i = 0; i < state.buddies.length; i++) {
+      const b = state.buddies[i];
+      const slot = getSquadSlot(i);
+      const lag = 1 + (-slot.sz) * 2.2;
+      const tx = clamp(state.playerX + slot.sx, -ROAD_HALF + 0.45, ROAD_HALF - 0.45);
+      const tz = 1.60 + slot.sz;
+      b.x += (tx - b.x) * Math.min(1, dt * 18 / lag);
+      b.z += (tz - b.z) * Math.min(1, dt * 12);
+      if (b.muzzle > 0) b.muzzle = Math.max(0, b.muzzle - dt * 9);
+      if (b.hopDelay > 0) {
+        b.hopDelay = Math.max(0, b.hopDelay - dt);
+      } else if (b.hop > 0) {
+        b.hop = Math.max(0, b.hop - dt * 3.2);
+      }
+    }
+    for (let i = 0; i < state.drones.length; i++) {
+      const d = state.drones[i];
+      const sideX = i === 0 ? -1.15 : 1.15;
+      d.x += (clamp(state.playerX + sideX, -ROAD_HALF + 0.5, ROAD_HALF - 0.5) - d.x) * Math.min(1, dt * 12);
+      d.z = 1.58;
+    }
+
+    // Track speed & distance advance
+    const baseSpd = state.speed + Math.min(state.stage - 1, 10) * 0.45;
+    const rampK = Math.min(1, 0.55 + state.dist / 120);
+    const curSpeed = isBonus
+      ? 13
+      : (state.boss ? 0 : baseSpd * rampK * (fever ? 1.2 : 1) * (state.boostT > 0 ? 1.38 : 1));
+    const adv = curSpeed * dt;
+    if (!isBonus) state.dist += adv;
+
+    // Encounter script triggering & boss spawn
+    if (!isBonus && !state.boss) {
+      while (state.scriptIdx < state.script.length && state.dist >= state.script[state.scriptIdx].triggerDist) {
+        spawnBeat(state.script[state.scriptIdx]);
+        state.scriptIdx++;
+      }
+      if (state.dist >= STAGE_LENGTH) {
+        spawnBoss();
+      }
+    }
+
+    // Combat stats & Auto-fire squad volley
+    const stats = getCombatStats();
+    state.refBulletDmg = stats.refBulletDmg;
+
+    state.fireAcc += dt * stats.effRate;
+    if (state.fireAcc >= 1) {
+      state.fireAcc -= 1;
+      const visN = Math.max(1, state.buddies.length);
+      for (let k = 0; k < stats.streams; k++) {
+        if (state.bullets.length >= 140) break;
+        const shooter = state.buddies[k % visN] || { x: state.playerX, z: 1.6 };
+        const spreadX = (k - (stats.streams - 1) * 0.5) * 0.24;
+        const bx = lerp(shooter.x, clamp(state.playerX + spreadX, -ROAD_HALF + 0.4, ROAD_HALF - 0.4), 0.45);
+        const bz = Math.max(1.5, shooter.z + 0.35);
+        const vx = (k - (stats.streams - 1) * 0.5) * stats.wDef.spreadAngle * 18;
+        if (shooter) shooter.muzzle = 1;
+        state.bullets.push({
+          x: bx,
+          z: bz,
+          vx,
+          vz: 56,
+          dmg: stats.perBulletDmg,
+          pierce: stats.wDef.pierce + (fever ? 2 : 0),
+          splash: stats.wDef.splash || 0,
+          color: fever ? '#ffd93b' : stats.wDef.color,
+        });
+      }
+      sfx.playShot(fever);
+    }
+
+    // Support Drone Auto-Aiming Shots
+    const droneLv = meta.upgrades.drone || 0;
+    if (droneLv > 0 && state.drones.length > 0) {
+      state.droneT -= dt;
+      if (state.droneT <= 0) {
+        state.droneT = droneLv >= 3 ? 0.26 : 0.42;
+        const tgt = findDroneTarget();
+        if (tgt) {
+          for (const d of state.drones) {
+            if (state.bullets.length >= 140) break;
+            const travelT = Math.max(0.15, (tgt.z - d.z) / 58);
+            const vx = clamp((tgt.x - d.x) / travelT, -18, 18);
+            state.bullets.push({
+              x: d.x,
+              z: d.z + 0.3,
+              vx,
+              vz: 58,
+              dmg: stats.totalVolleyDmg * 0.45,
+              pierce: 2,
+              splash: 0,
+              color: droneLv >= 3 ? '#ff5d8f' : '#3ef3ff',
+            });
+          }
+        }
+      }
+    }
+
+    // Heavy Gunner Explosive Rockets
+    const heavyLv = meta.upgrades.heavy || 0;
+    if (heavyLv > 0 && state.squad > 1) {
+      state.heavyT -= dt;
+      if (state.heavyT <= 0) {
+        state.heavyT = Math.max(0.9, 1.8 - heavyLv * 0.16);
+        const tgt = findDroneTarget();
+        if (tgt) {
+          const shooter = state.buddies[1] || state.buddies[0];
+          const dur = clamp((tgt.z - shooter.z) / 34, 0.22, 0.95);
+          state.rockets.push({
+            x0: shooter.x, z0: shooter.z + 0.2,
+            x1: tgt.x, z1: tgt.z,
+            x: shooter.x, z: shooter.z + 0.2, yOff: 18,
+            t: 0, dur,
+            dmg: stats.totalVolleyDmg * (1.4 + heavyLv * 0.25),
+            splash: 1.9,
+          });
+        }
+      }
+    }
+
+    // Update Arcing Rockets
+    for (let i = state.rockets.length - 1; i >= 0; i--) {
+      const r = state.rockets[i];
+      r.t += dt / r.dur;
+      r.x = lerp(r.x0, r.x1, Math.min(1, r.t));
+      r.z = lerp(r.z0, r.z1, Math.min(1, r.t));
+      r.yOff = 18 + Math.sin(Math.min(1, r.t) * Math.PI) * 75;
+      if (r.t >= 1) {
+        explodeAt(r.x1, r.z1, r.dmg, r.splash);
+        state.rockets.splice(i, 1);
+      }
+    }
+
+    // Update Gates (resolve & cull at <= 1.85 so they never occlude squad)
+    for (let i = state.gates.length - 1; i >= 0; i--) {
+      const g = state.gates[i];
+      g.z -= adv;
+      const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.75 : 0;
+      for (const p of g.panels) {
+        if (p.tickCd > 0) p.tickCd = Math.max(0, p.tickCd - dt);
+        if (p.bounce > 0) p.bounce = Math.max(0, p.bounce - dt * 6);
+        if (p.flipFlash > 0) p.flipFlash = Math.max(0, p.flipFlash - dt * 2.5);
+      }
+      if (!g.passed && g.z <= 1.85) {
+        g.passed = true;
+        const localX = state.playerX - shift;
+        let chosen = g.panels[0];
+        let bestDist = 1e9;
+        for (const p of g.panels) {
+          const cx = (p.x0 + p.x1) * 0.5;
+          if (localX >= p.x0 && localX <= p.x1) { chosen = p; break; }
+          const d = Math.abs(localX - cx);
+          if (d < bestDist) { bestDist = d; chosen = p; }
+        }
+
+        let op = chosen.op;
+        let val = chosen.val;
+        if (fever && op === '+' && val < 0) val = Math.abs(val) + 4;
+        if (fever && op === '÷') { op = 'x'; val = 2; }
+
+        let good = true;
+        if (op === '+') {
+          if (val >= 0) {
+            addSquad(val);
+            pushToast(`${chosen.label} +${val}`, 'good');
+          } else {
+            good = false;
+            pushToast(`${chosen.label} ${val}`, 'bad');
+            if (applySquadLoss(Math.abs(val))) return;
+          }
+        } else if (op === 'x') {
+          const gained = Math.min(220, state.squad * val) - state.squad;
+          if (gained > 0) addSquad(gained);
+          pushToast(`${chosen.label} ×${val}!`, 'gold');
+        } else if (op === '÷') {
+          good = false;
+          const lost = Math.max(1, state.squad - Math.max(1, Math.ceil(state.squad / val)));
+          pushToast(`${chosen.label} ÷${val}`, 'bad');
+          if (applySquadLoss(lost)) return;
+        } else if (op === 'pow') {
+          state.power += val;
+          triggerSquadHop();
+          pushToast(`화력 강화 +${val}!`, 'gold');
+        }
+
+        sfx.playGate(good);
+        if (good) { addFever(14); addBurst(state.playerX, 1.5, '#6fe3c4', 10); }
+        state.gates.splice(i, 1);
+      } else if (g.z <= 1.85) {
+        state.gates.splice(i, 1);
+      }
+    }
+
+    // Update Barrels (cull at <= 1.85)
+    for (let i = state.barrels.length - 1; i >= 0; i--) {
+      const b = state.barrels[i];
+      b.z -= adv;
+      if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt * 8);
+      if (b.bounce > 0) b.bounce = Math.max(0, b.bounce - dt * 7);
+      if (b.z <= 1.85) state.barrels.splice(i, 1);
+    }
+
+    // Update Numbered Walls (collide & cull at <= 1.85)
+    for (let i = state.walls.length - 1; i >= 0; i--) {
+      const w = state.walls[i];
+      w.z -= adv;
+      if (w.hitFlash > 0) w.hitFlash = Math.max(0, w.hitFlash - dt * 8);
+      if (w.z <= 1.85) {
+        if (Math.abs(w.x - state.playerX) < w.w * 0.55 && state.hitInvuln <= 0 && !fever) {
+          if (applySquadLoss(Math.max(2, Math.ceil(state.squad * 0.25)))) return;
+        }
+        state.walls.splice(i, 1);
+      }
+    }
+
+    // Update Swinging Hammers (collide & cull at <= 1.85)
+    for (let i = state.hammers.length - 1; i >= 0; i--) {
+      const h = state.hammers[i];
+      h.z -= adv;
+      const ang = Math.sin(state.time * h.spd + h.ph) * 0.68;
+      h.hx = Math.sin(ang) * 3.1;
+      if (h.z <= 1.85) {
+        if (Math.abs(h.hx - state.playerX) < 1.35 && state.hitInvuln <= 0 && !fever) {
+          if (applySquadLoss(Math.max(1, Math.ceil(state.squad * 0.22)))) return;
+        }
+        state.hammers.splice(i, 1);
+      }
+    }
+
+    // Update Rolling Spiked Logs (roll faster & collide/cull at <= 1.85)
+    for (let i = state.rollers.length - 1; i >= 0; i--) {
+      const r = state.rollers[i];
+      r.z -= (adv + 4.2 * dt);
+      if (r.z <= 1.85) {
+        if (Math.abs(r.x - state.playerX) < r.w * 0.52 && state.hitInvuln <= 0 && !fever) {
+          if (applySquadLoss(Math.max(1, Math.ceil(state.squad * 0.20)))) return;
+        }
+        state.rollers.splice(i, 1);
+      }
+    }
+
+    // Update Boost Pads (floor layer)
+    for (let i = state.pads.length - 1; i >= 0; i--) {
+      const pad = state.pads[i];
+      pad.z -= adv;
+      if (!pad.done && pad.z <= 1.9 && pad.z >= 0.4 && Math.abs(pad.x - state.playerX) < pad.w * 0.65) {
+        pad.done = true;
+        state.boostT = 2.2;
+        sfx.playBoost();
+        addBurst(state.playerX, 1.5, '#3ef3ff', 10);
+        pushToast('⚡ 부스터! 연사 · 속도 UP!', '');
+      }
+      if (pad.z < -2) state.pads.splice(i, 1);
+    }
+
+    // Update Stranded Recruits (collide & cull at <= 1.85)
+    for (let i = state.recruits.length - 1; i >= 0; i--) {
+      const rec = state.recruits[i];
+      rec.z -= adv;
+      if (rec.z <= 1.85) {
+        if (Math.abs(rec.x - state.playerX) < 1.55) {
+          addSquad(rec.count);
+          addFever(10);
+          sfx.playBoost();
+          addBurst(rec.x, 1.5, '#5fd068', 12);
+          pushToast(`🎉 동료 합류! +${rec.count}명`, 'good');
+        }
+        state.recruits.splice(i, 1);
+      }
+    }
+
+    // Update Bonus Vaults (during bonus rush)
+    for (let i = state.vaults.length - 1; i >= 0; i--) {
+      const v = state.vaults[i];
+      v.z -= adv;
+      if (v.hitFlash > 0) v.hitFlash = Math.max(0, v.hitFlash - dt * 8);
+      if (v.z <= 1.85) {
+        state.shake = 0.35;
+        sfx.playHit();
+        showEndScreen(true);
+        return;
+      }
+    }
+
+    if (isBonus) {
+      state.bonusTimer -= dt;
+      if (state.vaults.length === 0 || state.bonusTimer <= 0) {
+        showEndScreen(true);
+        return;
+      }
+    }
+
+    // Update Bullets
+    for (let i = state.bullets.length - 1; i >= 0; i--) {
+      const b = state.bullets[i];
+      b.x += b.vx * dt;
+      b.z += b.vz * dt;
+      let remove = false;
+
+      // 1. Shootable Gates!
+      for (const g of state.gates) {
+        if (g.passed) continue;
+        if (Math.abs(b.z - g.z) < 1.35) {
+          const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.75 : 0;
+          const lx = b.x - shift;
+          let hitPanel = null;
+          for (const p of g.panels) {
+            if (lx >= p.x0 && lx <= p.x1) { hitPanel = p; break; }
+          }
+          if (hitPanel && (hitPanel.op === '+' || hitPanel.op === 'pow')) {
+            hitPanel.dmgAcc += b.dmg;
+            if (hitPanel.dmgAcc >= state.refBulletDmg * 0.55 && hitPanel.tickCd <= 0) {
+              hitPanel.dmgAcc = 0;
+              hitPanel.tickCd = 0.05;
+              const prev = hitPanel.val;
+              hitPanel.val += (hitPanel.op === 'pow' ? 2 : 1);
+              hitPanel.bounce = 1;
+              if (prev < 0 && hitPanel.val >= 0) {
+                hitPanel.val = Math.max(1, hitPanel.val);
+                hitPanel.flipFlash = 1.0;
+                hitPanel.bounce = 2.0;
+                const cx = (hitPanel.x0 + hitPanel.x1) * 0.5 + shift;
+                sfx.playFlip();
+                addBurst(cx, g.z, '#4de6ff', 14);
+                addPopup(cx, g.z, '반전! BLUE!', '#ffe066');
+              } else {
+                sfx.playGateTick(hitPanel.val);
+              }
+            }
+            remove = true;
+            break;
+          }
+        }
+      }
+
+      // 2. Loot Barrels
+      if (!remove) {
+        for (let j = state.barrels.length - 1; j >= 0; j--) {
+          const br = state.barrels[j];
+          if (Math.abs(b.z - br.z) < 1.5 && Math.abs(b.x - br.x) < 1.15) {
+            br.hp -= b.dmg;
+            br.hitFlash = 1;
+            br.bounce = 1;
+            b.pierce--;
+            if (br.hp <= 0) {
+              applyBarrelReward(br);
+              state.barrels.splice(j, 1);
+            }
+            if (b.pierce <= 0) { remove = true; break; }
+          }
+        }
+      }
+
+      // 3. Numbered Barricade Walls
+      if (!remove) {
+        for (let j = state.walls.length - 1; j >= 0; j--) {
+          const w = state.walls[j];
+          if (Math.abs(b.z - w.z) < 1.4 && Math.abs(b.x - w.x) < w.w * 0.55) {
+            w.hp -= b.dmg;
+            w.hitFlash = 1;
+            b.pierce--;
+            if (w.hp <= 0) {
+              sfx.playExplosion();
+              addBurst(w.x, w.z, '#e6c88f', 14);
+              spawnContracts(w.x, w.z, 3);
+              state.walls.splice(j, 1);
+            }
+            if (b.pierce <= 0) { remove = true; break; }
+          }
+        }
+      }
+
+      // 4. Bonus Vaults
+      if (!remove && isBonus) {
+        for (let j = state.vaults.length - 1; j >= 0; j--) {
+          const v = state.vaults[j];
+          if (Math.abs(b.z - v.z) < 2.2 && Math.abs(b.x - v.x) < 2.6) {
+            damageVault(j, b.dmg);
+            b.pierce--;
+            if (b.pierce <= 0) { remove = true; break; }
+          }
+        }
+      }
+
+      // 5. Boss
+      if (!remove && state.boss && state.boss.frozen <= 0) {
+        const bs = state.boss;
+        if (Math.abs(b.z - bs.z) < 2.6 && Math.abs(b.x - bs.x) < 2.5) {
+          damageBoss(b.dmg);
+          b.pierce--;
+          if (b.pierce <= 0) remove = true;
+        }
+      }
+
+      // 6. Enemies
+      if (!remove) {
+        for (let j = 0; j < state.enemies.length; j++) {
+          const e = state.enemies[j];
+          if (e.frozen > 0) continue;
+          if (Math.abs(b.z - e.z) < 1.4 && Math.abs(b.x - e.x) < e.scale + 0.55) {
+            e.hp -= b.dmg;
+            e.hitFlash = 1;
+            b.pierce--;
+            if (b.splash > 0) explodeAt(e.x, e.z, b.dmg * 0.55, b.splash);
+            if (e.hp <= 0) handleEnemyKilled(e);
+            if (b.pierce <= 0) { remove = true; break; }
+          }
+        }
+      }
+
+      if (remove || b.z > 74 || Math.abs(b.x) > ROAD_HALF + 1) state.bullets.splice(i, 1);
+    }
+
+    // Update Enemies (cull at <= 1.70; frozen silhouettes stay >= 1.95)
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt * 8);
+      if (e.frozen > 0) {
+        e.frozen -= dt;
+        if (e.frozen <= 0) state.enemies.splice(i, 1);
+        continue;
+      }
+      if (e.kind === 'charger' && e.z <= 26 && !e.charging) {
+        e.charging = true;
+      }
+      const walkSpd = e.kind === 'charger' && e.charging ? 8.5 : 3.2;
+      e.z -= (adv + walkSpd * dt);
+      if (e.kind === 'charger' && e.charging) {
+        e.x += clamp(state.playerX - e.x, -1, 1) * 1.8 * dt;
+      }
+
+      if (e.z <= 1.70) {
+        if (Math.abs(e.x - state.playerX) < 1.35) {
+          if (state.hitInvuln <= 0 && !fever) {
+            const dmg = e.kind === 'miniboss' ? 5 : (e.kind === 'armored' || e.kind === 'charger' ? 3 : 1);
+            if (applySquadLoss(dmg)) return;
+          }
+          e.frozen = 0.16;
+        } else {
+          state.enemies.splice(i, 1);
+        }
+      }
+    }
+
+    // Update Boss & 2-Phase Attacks
+    if (state.boss) {
+      const bs = state.boss;
+      if (bs.hitFlash > 0) bs.hitFlash = Math.max(0, bs.hitFlash - dt * 8);
+      if (bs.frozen > 0) {
+        bs.frozen -= dt;
+        if (bs.frozen <= 0) {
+          startBonusRush();
+          return;
+        }
+      } else {
+        bs.z = Math.max(14, bs.z - 2.6 * dt);
+        bs.x = Math.sin(state.time * (bs.rage ? 1.85 : 1.35)) * 2.4;
+
+        if (bs.warnTimer > 0) {
+          bs.warnTimer -= dt;
+          if (bs.warnTimer <= 0) {
+            bs.burstLeft = 3;
+            bs.burstCd = 0;
+          }
+        }
+        if (bs.burstLeft > 0) {
+          bs.burstCd -= dt;
+          if (bs.burstCd <= 0) {
+            bs.burstLeft--;
+            bs.burstCd = 0.14;
+            sfx.playHit();
+            state.bossShots.push({ x: bs.warnLaneX, z: bs.z - 1.5, vx: 0, vz: 27 });
+          }
+        } else if (bs.warnTimer <= 0) {
+          bs.shootT -= dt;
+          if (bs.shootT <= 0) {
+            bs.patternStep++;
+            if (!bs.rage) {
+              bs.shootT = Math.max(0.9, 1.65 - state.stage * 0.06);
+              if (state.stage >= 3 && bs.patternStep % 2 === 0) {
+                state.bossShots.push({ x: bs.x, z: bs.z - 1.5, vx: -1.6, vz: 17 });
+                state.bossShots.push({ x: bs.x, z: bs.z - 1.5, vx: 1.6, vz: 17 });
+              } else {
+                state.bossShots.push({ x: bs.x, z: bs.z - 1.5, vx: 0, vz: 17 });
+              }
+            } else if (bs.patternStep % 2 === 1) {
+              // 3-Way Fan Stamp Volley
+              [-3.2, 0, 3.2].forEach((vx) => {
+                state.bossShots.push({ x: bs.x, z: bs.z - 1.5, vx, vz: 19 });
+              });
+              bs.shootT = 1.25;
+            } else {
+              // Telegraphed Danger Lane
+              bs.warnLaneX = clamp(state.playerX, -2.5, 2.5);
+              bs.warnTimer = 1.05;
+              bs.shootT = 1.85;
+            }
+          }
+        }
+
+        const ratio = clamp(bs.hp / bs.maxHp, 0, 1);
+        bossFill.style.width = (ratio * 100).toFixed(1) + '%';
+        bossHpTxt.textContent = Math.ceil(ratio * 100) + '%';
+      }
+    }
+
+    // Update Boss Shots (cull at <= 1.70)
+    for (let i = state.bossShots.length - 1; i >= 0; i--) {
+      const s = state.bossShots[i];
+      s.x += (s.vx || 0) * dt;
+      s.z -= s.vz * dt;
+      if (s.z <= 1.70) {
+        if (Math.abs(s.x - state.playerX) < 1.25 && state.hitInvuln <= 0 && !fever) {
+          if (applySquadLoss(Math.max(1, Math.ceil(state.squad * 0.18)))) return;
+        }
+        state.bossShots.splice(i, 1);
+      }
+    }
+
+    // Update Floating Contract Papers (Magnetic Pull)
+    for (let i = state.papers.length - 1; i >= 0; i--) {
+      const p = state.papers[i];
+      p.age += dt;
+      if (p.age < 0.25) {
+        p.x += p.vx * dt;
+        p.yOff += p.vy * dt;
+        p.vy -= 180 * dt;
+      } else {
+        const pull = Math.min(1, dt * 11);
+        p.x += (state.playerX - p.x) * pull;
+        p.z += (1.6 - p.z) * pull;
+        p.yOff += (22 - p.yOff) * pull;
+        if (Math.hypot(p.x - state.playerX, p.z - 1.6) < 0.9 || p.age > 1.2) {
+          state.contracts += p.val;
+          sfx.playCollect();
+          state.papers.splice(i, 1);
+        }
+      }
+    }
 
     updateHUD();
   }
@@ -1730,6 +2866,7 @@
      ========================================================================= */
   function render() {
     const th = THEMES[(state.stage - 1) % THEMES.length];
+    const variant = (state.stage - 1) % 3;
     const sx = (Math.random() - 0.5) * state.shake * 14;
     const sy = (Math.random() - 0.5) * state.shake * 14;
 
@@ -1744,7 +2881,6 @@
     ctx.fillRect(-20, -20, W + 40, HY + 60);
 
     // Cute fluffy clouds
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
     for (let i = 0; i < 4; i++) {
       const cx = ((i * 260 + state.time * 12) % (W + 180)) - 90;
       const cy = HY * 0.32 + (i % 2) * 32;
@@ -1778,17 +2914,14 @@
       const pNear = { ...proj(0, Math.max(-2, zNear), state.camX, state.bend) };
       const band = (baseIdx + i) & 1;
 
-      // Grass band
       ctx.fillStyle = band ? th.grass1 : th.grass2;
       ctx.fillRect(-20, pFar.y - 1, W + 40, pNear.y - pFar.y + 2);
 
-      // Road quad
       const rwFar = ROAD_HALF * PXU * pFar.s;
       const rwNear = ROAD_HALF * PXU * pNear.s;
       const cwFar = 0.42 * PXU * pFar.s;
       const cwNear = 0.42 * PXU * pNear.s;
 
-      // Curbs
       ctx.fillStyle = band ? th.curb1 : th.curb2;
       ctx.beginPath();
       ctx.moveTo(pFar.x - rwFar - cwFar, pFar.y);
@@ -1798,7 +2931,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Road surface
       ctx.fillStyle = band ? th.road1 : th.road2;
       ctx.beginPath();
       ctx.moveTo(pFar.x - rwFar, pFar.y);
@@ -1808,7 +2940,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Center dashed line
       if (band) {
         const dwFar = 0.11 * PXU * pFar.s;
         const dwNear = 0.11 * PXU * pNear.s;
@@ -1821,6 +2952,44 @@
         ctx.closePath();
         ctx.fill();
       }
+    }
+
+    // 2.2 Boss Arena Plaza Rings (Floor Layer)
+    const plazaZ = state.boss ? state.boss.z : (STAGE_LENGTH - state.dist + 38);
+    if (plazaZ > 6 && plazaZ < 76) {
+      const yf = proj(0, plazaZ + 6.5, state.camX, state.bend).y;
+      const yn = proj(0, Math.max(0, plazaZ - 6.5), state.camX, state.bend).y;
+      const pc = proj(0, plazaZ, state.camX, state.bend);
+      const rx = 5.4 * PXU * pc.s;
+      const ry = Math.max(4, (yn - yf) * 0.5);
+      const cy = (yn + yf) * 0.5;
+      ellip(pc.x, cy, rx, ry, 'rgba(255, 224, 150, 0.55)', 2 * pc.s, LINE);
+      ellip(pc.x, cy, rx * 0.68, ry * 0.68, 'rgba(255, 190, 120, 0.45)', 0);
+      ellip(pc.x, cy, rx * 0.35, ry * 0.35, 'rgba(255, 100, 120, 0.35)', 0);
+    }
+
+    // 2.3 Boss Danger Lane Carpet (Floor Layer)
+    if (state.boss && state.boss.warnTimer > 0 && state.boss.frozen <= 0) {
+      const lx = state.boss.warnLaneX;
+      const pN = { ...proj(lx, 1.8, state.camX, state.bend) };
+      const pF = { ...proj(lx, state.boss.z, state.camX, state.bend) };
+      const wN = 0.72 * PXU * pN.s;
+      const wF = 0.72 * PXU * pF.s;
+      const pulse = 0.36 + 0.24 * Math.sin(state.time * 22);
+      ctx.fillStyle = `rgba(255, 59, 92, ${pulse})`;
+      ctx.strokeStyle = '#ffd93b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(pF.x - wF, pF.y); ctx.lineTo(pF.x + wF, pF.y);
+      ctx.lineTo(pN.x + wN, pN.y); ctx.lineTo(pN.x - wN, pN.y);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+
+    // 2.4 Boost Pads (Floor Layer)
+    for (const pad of state.pads) {
+      if (pad.z < -1 || pad.z > 72) continue;
+      drawBoostPad(pad, state.time);
     }
 
     // 2.5 Roadside Props (drawn before entities so they never occlude squad or gates)
@@ -1839,93 +3008,118 @@
     // 3. Collect Depth-Sorted Draw List (Back-to-Front)
     const drawList = [];
 
-    // Gates
+    // Finish Arch (culled cleanly at <= 1.85)
+    const archZ = state.mode === 'bonus' ? -1 : (state.boss ? 28 : (STAGE_LENGTH - state.dist + 28));
+    if (archZ > 1.85 && archZ < 74) {
+      drawList.push({ z: archZ, fn: () => drawFinishArch(archZ) });
+    }
+
+    // Gates (2-lane & 3-lane)
     for (const g of state.gates) {
       if (g.passed || g.z <= 1.85 || g.z > 74) continue;
       drawList.push({ z: g.z, fn: () => {
-        const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.85 : 0;
+        const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.75 : 0;
         const fever = state.feverT > 0;
-        const drawHalf = (sideObj, cxWorld) => {
+        for (const panel of g.panels) {
+          const cxWorld = (panel.x0 + panel.x1) * 0.5 + shift;
           const p = proj(cxWorld, g.z, state.camX, state.bend);
           const s = p.s;
-          const gw = (ROAD_HALF - 0.25) * PXU * s;
-          const gh = 112 * s * (1 + sideObj.bounce * 0.08);
+          const spanW = (panel.x1 - panel.x0) - 0.25;
+          const gw = spanW * PXU * s;
+          const gh = 110 * s * (1 + panel.bounce * 0.08);
           const gx = p.x - gw * 0.5;
           const gy = p.y - gh;
 
-          let val = sideObj.val;
-          if (fever && sideObj.op === '+' && val < 0) val = Math.abs(val) + 4;
-          const isBad = sideObj.op === '+' && val < 0;
-          const isGold = fever || sideObj.op === 'x' || sideObj.op === 'pow';
-          const fill = isGold ? 'rgba(255, 209, 82, 0.84)' : (isBad ? 'rgba(255, 93, 108, 0.84)' : 'rgba(77, 155, 255, 0.84)');
+          let op = panel.op;
+          let val = panel.val;
+          if (fever && op === '+' && val < 0) val = Math.abs(val) + 4;
+          if (fever && op === '÷') { op = 'x'; val = 2; }
+
+          const isBad = (op === '+' && val < 0) || op === '÷';
+          const isGold = fever || op === 'x' || op === 'pow';
+          const flash = panel.flipFlash > 0;
+          const fill = flash ? 'rgba(255, 255, 255, 0.92)'
+            : (isGold ? 'rgba(255, 209, 82, 0.85)' : (isBad ? 'rgba(255, 93, 108, 0.85)' : 'rgba(77, 155, 255, 0.85)'));
           const postCol = isGold ? '#ff9f43' : (isBad ? '#d62839' : '#2474e5');
 
-          // Gate panel
           rRect(gx, gy, gw, gh, 12 * s, fill, Math.max(1.5, 3 * s));
-          // Top header banner
-          rRect(gx + 4 * s, gy + 4 * s, gw - 8 * s, 26 * s, 7 * s, postCol, Math.max(1, 2 * s));
+          rRect(gx + 4 * s, gy + 4 * s, gw - 8 * s, 25 * s, 7 * s, postCol, Math.max(1, 2 * s));
 
-          // Text
           ctx.fillStyle = '#ffffff';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.font = `900 ${Math.max(8, Math.round(13 * s))}px Pretendard, sans-serif`;
-          ctx.fillText(sideObj.label, p.x, gy + 17 * s);
+          ctx.font = `900 ${Math.max(7, Math.round(12 * s))}px Pretendard, sans-serif`;
+          ctx.fillText(panel.label, p.x, gy + 16.5 * s);
 
-          const txt = sideObj.op === 'x' ? `×${val}` : (val >= 0 ? `+${val}` : `${val}`);
-          ctx.font = `900 ${Math.max(12, Math.round(36 * s))}px Pretendard, sans-serif`;
+          const txt = op === 'x' ? `×${val}` : (op === '÷' ? `÷${val}` : (val >= 0 ? `+${val}` : `${val}`));
+          const fontPx = g.panels.length >= 3 ? Math.round(30 * s) : Math.round(36 * s);
+          ctx.font = `900 ${Math.max(11, fontPx)}px Pretendard, sans-serif`;
           ctx.lineWidth = Math.max(2, 4.5 * s);
           ctx.strokeStyle = LINE;
           ctx.strokeText(txt, p.x, gy + gh * 0.62);
           ctx.fillText(txt, p.x, gy + gh * 0.62);
-        };
-        drawHalf(g.left, -ROAD_HALF * 0.5 + shift);
-        drawHalf(g.right, ROAD_HALF * 0.5 + shift);
+        }
       }});
     }
 
-    // Crates
-    for (const c of state.crates) {
-      if (c.z <= 1.85 || c.z > 74) continue;
-      drawList.push({ z: c.z, fn: () => {
-        const p = proj(c.x, c.z, state.camX, state.bend);
-        const s = p.s;
-        const sz = 44 * s;
-        ellip(p.x, p.y + 2 * s, sz * 0.55, sz * 0.18, 'rgba(74,52,40,0.25)', 0);
-        rRect(p.x - sz * 0.5, p.y - sz, sz, sz, 9 * s, c.hitFlash > 0 ? '#ffffff' : '#e09f5a', Math.max(1.5, 2.8 * s));
-        rRect(p.x - sz * 0.36, p.y - sz * 0.86, sz * 0.72, sz * 0.72, 6 * s, '#f5c784', Math.max(1, 2 * s));
-        ctx.fillStyle = LINE;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const icon = c.reward === 'squad' ? '👥' : WEAPONS[c.reward].icon;
-        ctx.font = `900 ${Math.max(10, Math.round(18 * s))}px Pretendard, sans-serif`;
-        ctx.fillText(icon, p.x, p.y - sz * 0.58);
-        ctx.font = `900 ${Math.max(8, Math.round(12 * s))}px Pretendard, sans-serif`;
-        ctx.fillText(Math.ceil(c.hp), p.x, p.y - sz * 0.22);
+    // Loot Barrels
+    for (const br of state.barrels) {
+      if (br.z <= 1.85 || br.z > 74) continue;
+      drawList.push({ z: br.z, fn: () => {
+        const p = proj(br.x, br.z, state.camX, state.bend);
+        drawLootBarrel(p.x, p.y, p.s * 1.1, br, state.time);
       }});
     }
 
-    // Hazards (Cute striped roadblocks)
-    for (const h of state.hazards) {
-      if (h.hit || h.z <= 1.85 || h.z > 74) continue;
+    // Numbered Barricade Walls
+    for (const w of state.walls) {
+      if (w.z <= 1.85 || w.z > 74) continue;
+      drawList.push({ z: w.z, fn: () => {
+        const p = proj(w.x, w.z, state.camX, state.bend);
+        drawWall(p.x, p.y, p.s, w);
+      }});
+    }
+
+    // Swinging Hammers
+    for (const h of state.hammers) {
+      if (h.z <= 1.85 || h.z > 74) continue;
       drawList.push({ z: h.z, fn: () => {
-        const p = proj(h.x, h.z, state.camX, state.bend);
-        const s = p.s;
-        const w = h.w * PXU * s;
-        const hh = 34 * s;
-        rRect(p.x - w * 0.5, p.y - hh, w, hh, 8 * s, '#ff5d6c', Math.max(1.5, 2.6 * s));
-        rRect(p.x - w * 0.42, p.y - hh * 0.75, w * 0.84, hh * 0.36, 4 * s, '#ffd93b', Math.max(1, 1.8 * s));
-        ctx.fillStyle = LINE;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = `900 ${Math.max(8, Math.round(11 * s))}px Pretendard, sans-serif`;
-        ctx.fillText('⚠ 주의', p.x, p.y - hh * 0.56);
+        const p = proj(0, h.z, state.camX, state.bend);
+        drawHammer(p.x, p.y, p.s, h, state.time);
       }});
     }
 
-    // Enemies
+    // Rolling Logs
+    for (const r of state.rollers) {
+      if (r.z <= 1.85 || r.z > 74) continue;
+      drawList.push({ z: r.z, fn: () => {
+        const p = proj(r.x, r.z, state.camX, state.bend);
+        drawRoller(p.x, p.y, p.s, r, state.time);
+      }});
+    }
+
+    // Stranded Recruits
+    for (const rec of state.recruits) {
+      if (rec.z <= 1.85 || rec.z > 74) continue;
+      drawList.push({ z: rec.z, fn: () => {
+        const p = proj(rec.x, rec.z, state.camX, state.bend);
+        drawRecruit(p.x, p.y, p.s * 1.1, rec, state.time);
+      }});
+    }
+
+    // Bonus Vaults
+    for (const v of state.vaults) {
+      if (v.z <= 1.85 || v.z > 74) continue;
+      drawList.push({ z: v.z, fn: () => {
+        const p = proj(v.x, v.z, state.camX, state.bend);
+        drawVault(p.x, p.y, p.s, v, state.time);
+      }});
+    }
+
+    // Enemies (cull at <= 1.70, sort frozen silhouettes at >= 1.95)
     for (const e of state.enemies) {
-      if (e.z <= 1.6 || e.z > 74) continue;
-      drawList.push({ z: e.frozen > 0 ? Math.max(e.z, 1.9) : e.z, fn: () => {
+      if (e.z <= 1.70 || e.z > 74) continue;
+      drawList.push({ z: e.frozen > 0 ? Math.max(e.z, 1.95) : e.z, fn: () => {
         const p = proj(e.x, e.z, state.camX, state.bend);
         drawEnemy(p.x, p.y, p.s * 1.15, e, state.time);
       }});
@@ -1936,13 +3130,13 @@
       const bs = state.boss;
       drawList.push({ z: bs.z, fn: () => {
         const p = proj(bs.x, bs.z, state.camX, state.bend);
-        drawBoss(p.x, p.y, p.s, bs, state.time);
+        drawBoss(p.x, p.y, p.s, bs, state.time, variant);
       }});
     }
 
     // Boss Red Stamp Shots
     for (const sObj of state.bossShots) {
-      if (sObj.z <= 1.6 || sObj.z > 74) continue;
+      if (sObj.z <= 1.70 || sObj.z > 74) continue;
       drawList.push({ z: sObj.z, fn: () => {
         const p = proj(sObj.x, sObj.z, state.camX, state.bend);
         circ(p.x, p.y - 18 * p.s, 14 * p.s, '#ff3b5c', Math.max(1.5, 2.6 * p.s));
@@ -1954,7 +3148,16 @@
     for (const b of state.bullets) {
       drawList.push({ z: b.z, fn: () => {
         const p = proj(b.x, b.z, state.camX, state.bend);
-        ellip(p.x, p.y - 20 * p.s, 6 * p.s, 13 * p.s, b.color, Math.max(1, 2 * p.s));
+        ellip(p.x, p.y - 20 * p.s, 5.5 * p.s, 13 * p.s, b.color, Math.max(1, 2 * p.s));
+      }});
+    }
+
+    // Heavy Gunner Arcing Rockets
+    for (const r of state.rockets) {
+      drawList.push({ z: r.z, fn: () => {
+        const p = proj(r.x, r.z, state.camX, state.bend);
+        circ(p.x, p.y - r.yOff * p.s, 10 * p.s, '#ff5d6c', Math.max(1.5, 2.2 * p.s));
+        circ(p.x, p.y - r.yOff * p.s, 5 * p.s, '#ffd93b', 0);
       }});
     }
 
@@ -1972,19 +3175,44 @@
       }});
     }
 
-    // Player Chibi Squad
-    const visSquad = Math.min(state.squad, 22);
+    // Squad Casualties
+    for (const c of state.casualties) {
+      drawList.push({ z: c.z, fn: () => {
+        const p = proj(c.x, c.z, state.camX, state.bend);
+        const s = p.s;
+        ctx.save();
+        ctx.globalAlpha = clamp(c.life / c.maxLife, 0, 1);
+        ctx.translate(p.x, p.y - c.yOff * s);
+        ctx.rotate(c.rot);
+        circ(0, 0, 11 * s, '#ffe4cc', 2 * s);
+        rRect(-10 * s, -5 * s, 20 * s, 5 * s, 2 * s, '#4de6ff', 1.5 * s);
+        ctx.restore();
+      }});
+    }
+
+    // Player Chibi Squad (Captain at z=1.60, Trailing Buddies in z∈[0.65, 1.52])
     const wCol = WEAPONS[state.weapon].color;
     const fever = state.feverT > 0;
-    for (let i = 0; i < visSquad; i++) {
-      const ring = i === 0 ? 0 : Math.ceil(i / 6);
-      const ang = i * 2.39996;
-      const r = ring * 0.52;
-      const px = state.playerX + Math.cos(ang) * r;
-      const pz = 1.2 + Math.sin(ang) * r * 0.28;
-      drawList.push({ z: pz, fn: () => {
-        const p = proj(px, pz, state.camX, state.bend);
-        drawChibiExecutor(p.x, p.y, p.s * 1.12, state.time, i * 0.9, wCol, fever);
+    for (const b of state.buddies) {
+      drawList.push({ z: b.z, fn: () => {
+        const p = proj(b.x, b.z, state.camX, state.bend);
+        drawChibiExecutor(p.x, p.y, p.s * 1.12, state.time, b.phase, {
+          role: b.role,
+          weaponColor: wCol,
+          fever,
+          hop: b.hopDelay > 0 ? 0 : b.hop,
+          muzzle: b.muzzle,
+        });
+      }});
+    }
+
+    // Support Drones (z = 1.58)
+    const droneLv = meta.upgrades.drone || 0;
+    for (let i = 0; i < state.drones.length; i++) {
+      const d = state.drones[i];
+      drawList.push({ z: d.z, fn: () => {
+        const p = proj(d.x, d.z, state.camX, state.bend);
+        drawSupportDrone(p.x, p.y, p.s * 1.1, state.time, i, droneLv);
       }});
     }
 
@@ -1992,11 +3220,12 @@
     drawList.sort((a, b) => b.z - a.z);
     for (const item of drawList) item.fn();
 
-    // Squad Count Floating Pill above Player
-    if (state.mode === 'playing') {
-      const p = proj(state.playerX, 1.2, state.camX, state.bend);
-      const bx = p.x, by = p.y - 76 * p.s;
-      rRect(bx - 28, by - 14, 56, 26, 13, fever ? '#ffd93b' : '#fff7e6', 2.8);
+    // Squad Count Floating Pill above Captain
+    if (state.mode === 'playing' || state.mode === 'bonus') {
+      const cap = state.buddies[0] || { x: state.playerX, z: 1.60 };
+      const p = proj(cap.x, cap.z, state.camX, state.bend);
+      const bx = p.x, by = p.y - 92 * p.s;
+      rRect(bx - 30, by - 14, 60, 26, 13, fever ? '#ffd93b' : '#fff7e6', 2.8);
       ctx.fillStyle = LINE;
       ctx.font = '900 14px Pretendard, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2019,11 +3248,24 @@
       ctx.textAlign = 'center';
       ctx.lineWidth = 4;
       ctx.strokeStyle = LINE;
-      ctx.strokeText(pp.text, p.x, p.y - 50 - pp.yOff);
+      ctx.strokeText(pp.text, p.x, p.y - 54 - pp.yOff);
       ctx.fillStyle = pp.color;
-      ctx.fillText(pp.text, p.x, p.y - 50 - pp.yOff);
+      ctx.fillText(pp.text, p.x, p.y - 54 - pp.yOff);
     }
     ctx.globalAlpha = 1;
+
+    // Victory Confetti Ribbons (Screen Space)
+    for (const cf of state.confetti) {
+      ctx.save();
+      ctx.translate(cf.x, cf.y);
+      ctx.rotate(cf.rot);
+      ctx.fillStyle = cf.col;
+      ctx.strokeStyle = LINE;
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(-cf.w * 0.5, -cf.h * 0.5, cf.w, cf.h);
+      ctx.strokeRect(-cf.w * 0.5, -cf.h * 0.5, cf.w, cf.h);
+      ctx.restore();
+    }
 
     ctx.restore();
   }
