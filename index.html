@@ -33,7 +33,7 @@
   .hud {
     position: fixed; inset: 0; pointer-events: none;
     display: flex; flex-direction: column; justify-content: space-between;
-    padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+    padding: max(12px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
     z-index: 10;
   }
   .hud-top {
@@ -105,6 +105,7 @@
   }
   .hud-bottom-stack {
     display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
   }
 
   .boss-bar-wrap {
@@ -129,6 +130,38 @@
     background: linear-gradient(90deg, #ff5d6c, #ff9f43);
     transition: width 0.06s linear;
   }
+  .boss-track { position: relative; }
+  .boss-exec-zone {
+    position: absolute; top: 0; right: 0; bottom: 0; width: 25%;
+    background: rgba(255, 217, 59, 0.55);
+    border-left: 2px solid #ffd93b;
+    display: none; pointer-events: none;
+  }
+  .boss-exec-zone.on { display: block; }
+  .boss-exec-badge {
+    background: #ffd93b; color: #3c2a21;
+    border: 2px solid var(--line); border-radius: 99px;
+    padding: 1px 8px; font-size: 11px; font-weight: 900;
+  }
+
+  /* Active skill button: right-bottom thumb zone, above the bottom stack */
+  .skill-btn {
+    position: fixed;
+    right: 14px;
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    width: 60px; height: 60px; min-width: 44px; min-height: 44px;
+    border-radius: 50%;
+    background: #ffd93b; color: var(--ink);
+    border: 3px solid var(--line);
+    box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
+    font-size: 12px; font-weight: 900; line-height: 1.15;
+    cursor: pointer; pointer-events: auto; z-index: 14;
+    display: none; align-items: center; justify-content: center; text-align: center;
+    padding: 4px;
+  }
+  .skill-btn.active { display: flex; }
+  .skill-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(74, 52, 40, 0.35); }
+  .skill-btn.cooling { background: #e8d5b2; color: var(--muted); font-size: 20px; }
 
   .weapon-badge {
     background: var(--cream); border: 3px solid var(--line);
@@ -166,6 +199,8 @@
   .hud-bottom {
     display: flex; justify-content: center; align-items: center; text-align: center;
     font-size: 12px; font-weight: 800; color: var(--cream);
+    line-height: 1.5; padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    word-break: keep-all; overflow-wrap: break-word;
     text-shadow: 0 2px 0 var(--line), 1px 0 0 var(--line), -1px 0 0 var(--line), 0 -1px 0 var(--line);
   }
 
@@ -180,6 +215,7 @@
   }
   .overlay.hidden { opacity: 0; pointer-events: none; }
   .card {
+    word-break: keep-all;
     width: min(460px, 94vw);
     max-height: 92vh; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;
     background: var(--cream);
@@ -240,14 +276,15 @@
     box-shadow: 0 3px 0 rgba(74, 52, 40, 0.3);
     border-radius: 12px; padding: 8px 9px; cursor: pointer;
     display: flex; flex-direction: column; gap: 2px; text-align: left;
+    word-break: keep-all; overflow-wrap: break-word;
     transition: transform 0.08s;
   }
   .up-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(74, 52, 40, 0.3); }
   .up-btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .up-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
-  .up-name { font-size: 12px; font-weight: 900; color: var(--ink); }
+  .up-name { font-size: 12px; font-weight: 900; color: var(--ink); word-break: keep-all; }
   .up-lv { font-size: 10px; font-weight: 900; background: #e2f1ff; color: #1e64c8; padding: 1px 6px; border-radius: 99px; border: 1.5px solid var(--line); }
-  .up-desc { font-size: 10.5px; font-weight: 700; color: #7a5c47; line-height: 1.25; }
+  .up-desc { font-size: 10.5px; font-weight: 700; color: #7a5c47; line-height: 1.25; word-break: keep-all; }
   .up-cost { font-size: 11px; font-weight: 800; color: #c47400; margin-top: 2px; }
 
   .primary-btn {
@@ -311,9 +348,9 @@
     <div class="boss-bar-wrap" id="bossWrap">
       <div class="boss-head">
         <span id="bossName">👑 스테이지 보스</span>
-        <span id="bossHpTxt">100%</span>
+        <span><span class="boss-exec-badge" id="bossExecBadge" style="display:none;">처형 가능</span> <span id="bossHpTxt">100%</span></span>
       </div>
-      <div class="boss-track"><div class="boss-fill" id="bossFill"></div></div>
+      <div class="boss-track"><div class="boss-fill" id="bossFill"></div><div class="boss-exec-zone" id="bossExecZone"></div></div>
     </div>
 
     <div class="toast-feed" id="toastFeed"></div>
@@ -325,6 +362,8 @@
       좌우 드래그 · A/D · ←/→ — 함정을 피하고 빨간 게이트를 쏴서 반전시키세요!
     </div>
   </div>
+
+  <button class="skill-btn" id="btnSkill" type="button" aria-label="집행 선고 스킬 (스페이스바)">집행 선고</button>
 </div>
 
 <div class="overlay" id="overlay">
@@ -939,6 +978,13 @@
       const ratio = clamp(e.hp / e.maxHp, 0, 1);
       rRect(-bw / 2, -58 * s, bw, bh, 3 * s, '#3a2a2e', 1.5);
       if (ratio > 0) rRect(-bw / 2 + 1, -58 * s + 1, (bw - 2) * ratio, bh - 2, 2 * s, '#ff5d6c', 0);
+      if (ratio > 0 && ratio <= 0.30) {
+        ctx.fillStyle = '#ffd93b';
+        ctx.font = `900 ${Math.max(9, Math.round(11 * s))}px Pretendard, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('처형', 0, -68 * s);
+      }
     }
 
     ctx.restore();
@@ -1347,6 +1393,10 @@
     contracts: 0,
     kills: 0,
     shake: 0,
+    hitstop: 0,
+    skillCd: 0,
+    skillFlash: 0,
+    gateStreak: 0,
     hitInvuln: 0,
     bonusTimer: 0,
     droneT: 0,
@@ -1389,6 +1439,9 @@
   const bossFill = document.getElementById('bossFill');
   const bossHpTxt = document.getElementById('bossHpTxt');
   const bossName = document.getElementById('bossName');
+  const bossExecZone = document.getElementById('bossExecZone');
+  const bossExecBadge = document.getElementById('bossExecBadge');
+  const skillBtn = document.getElementById('btnSkill');
   const weaponBadge = document.getElementById('weaponBadge');
   const toastFeed = document.getElementById('toastFeed');
   const overlay = document.getElementById('overlay');
@@ -1586,25 +1639,50 @@
   }
 
   // ---------- Spawners & Structured Encounter Script ----------
+  // Gate labels must never pair a benefit name with a negative value:
+  // negative '+' panels are '분대 축소', negative 'pow' panels are '공격력 약화'.
+  // (Applied here so every spawn path, including future ones, is correct;
+  // a flipped panel gets its benefit name back in the flip branch below.)
+  function gateLabel(op, val, label, locked) {
+    if (op === '+' && val < 0) return locked ? '고정 함정' : '분대 축소';
+    if (op === 'pow' && val < 0) return locked ? '고정 약화' : '공격력 약화';
+    if (op === 'pow' && val >= 0) return '공격력 강화';
+    return label;
+  }
+
   function makeGatePanel(x0, x1, op, val, label, locked = false) {
-    return { x0, x1, op, val, label, locked: !!locked, gained: 0, dmgAcc: 0, tickCd: 0, bounce: 0, flipFlash: 0 };
+    return { x0, x1, op, val, label: gateLabel(op, val, label, !!locked), locked: !!locked, gained: 0, dmgAcc: 0, tickCd: 0, bounce: 0, flipFlash: 0 };
   }
 
   function spawnGatePair(z, opts = {}) {
     const threeLane = !!opts.threeLane;
     const moving = !!opts.moving;
     let panels;
+    // §7-2 early-game softening (first ~20s, dist < 120): cap negative
+    // '+' / 'pow' panels at -4 so one mistake cannot wipe half the squad,
+    // and delay ÷ gates (dist < 150) by turning them into a capped -4
+    // '분대 축소' panel instead of halving the squad.
+    const earlyCap = (sp) => {
+      let { op, val, label, locked } = sp;
+      if (op === '÷' && state.dist < 150) { op = '+'; val = -4; label = '분대 축소'; locked = false; }
+      if (state.dist < 120) {
+        if (op === '+' && val < 0) val = Math.max(val, -4);
+        if (op === 'pow' && val < 0) val = Math.max(val, -4);
+      }
+      return { op, val, label, locked: !!locked };
+    };
+    if (opts.specs) opts = { ...opts, specs: opts.specs.map(earlyCap) };
     if (threeLane) {
       const w3 = (ROAD_HALF * 2) / 3;
       const specs = opts.specs || [
         { op: '+', val: 7, label: '분대 증원' },
         { op: 'x', val: 2, label: '분대 배율' },
-        { op: '+', val: -7, label: '분대 증원' },
+        { op: '+', val: -7, label: '분대 축소' },
       ];
       panels = specs.map((sp, idx) => makeGatePanel(-ROAD_HALF + idx * w3, -ROAD_HALF + (idx + 1) * w3, sp.op, sp.val, sp.label, !!sp.locked));
     } else {
       const specs = opts.specs || [
-        { op: '+', val: -5, label: '분대 증원' },
+        { op: '+', val: -5, label: '분대 축소' },
         { op: '+', val: 5, label: '분대 증원' },
       ];
       panels = [
@@ -1713,7 +1791,7 @@
         spawnRoller(baitX, 76, 2.9);
         const pBlue = { op: '+', val: 4 + st, label: '분대 증원' };
         const pDiv  = { op: '÷', val: 2, label: '병력 반감', locked: true };
-        const pRed  = { op: '+', val: -(6 + st), label: '분대 증원' };
+        const pRed  = { op: '+', val: -(6 + st), label: '분대 축소' };
         spawnGatePair(68, {
           threeLane: true,
           specs: side < 0 ? [pBlue, pDiv, pRed] : [pRed, pDiv, pBlue],
@@ -1723,8 +1801,8 @@
       case 'hammer_neg_pair': {
         spawnHammer(62, 1.85 + Math.min(st * 0.08, 0.7));
         spawnRecruit(0, 60, 3);
-        const pPow = { op: 'pow', val: -(5 + st), label: '공격력 증감' };
-        const pNeg = { op: '+', val: -(6 + st), label: '분대 증원' };
+        const pPow = { op: 'pow', val: -(5 + st), label: '공격력 약화' };
+        const pNeg = { op: '+', val: -(6 + st), label: '분대 축소' };
         spawnGatePair(69, {
           specs: side < 0 ? [pPow, pNeg] : [pNeg, pPow],
         });
@@ -1733,8 +1811,8 @@
       case 'screened_tri_neg': {
         spawnEnemyPack(59, ['armored', 'slime', 'charger', 'slime']);
         const pLock = { op: '+', val: -(8 + st), label: '고정 함정', locked: true };
-        const pNeg  = { op: '+', val: -(5 + st), label: '분대 증원' };
-        const pPow  = { op: 'pow', val: -(4 + st), label: '공격력 증감' };
+        const pNeg  = { op: '+', val: -(5 + st), label: '분대 축소' };
+        const pPow  = { op: 'pow', val: -(4 + st), label: '공격력 약화' };
         spawnGatePair(69, {
           threeLane: true,
           specs: side < 0 ? [pLock, pNeg, pPow] : [pPow, pNeg, pLock],
@@ -1746,7 +1824,7 @@
         spawnEnemyPack(61, ['slime', 'charger', 'slime']);
         spawnMiniBoss(66);
         const pLock = { op: '+', val: -(6 + st), label: '고정 함정', locked: true };
-        const pNeg  = { op: '+', val: -(7 + st), label: '분대 증원' };
+        const pNeg  = { op: '+', val: -(7 + st), label: '분대 축소' };
         spawnGatePair(73, {
           specs: side < 0 ? [pLock, pNeg] : [pNeg, pLock],
         });
@@ -1757,7 +1835,7 @@
         spawnWall(0, 59, 2.7, 19 + st * 3);
         const pDiv = { op: '÷', val: 2, label: '병력 반감', locked: true };
         const pX2  = { op: 'x', val: 2, label: '분대 배율' };
-        const pNeg = { op: '+', val: -(6 + st), label: '분대 증원' };
+        const pNeg = { op: '+', val: -(6 + st), label: '분대 축소' };
         spawnGatePair(69, {
           threeLane: true,
           moving: true,
@@ -1770,8 +1848,8 @@
         const pick = pool[(st + (state.weapon === 'laser' ? 1 : 0)) % pool.length];
         spawnLootBarrel(-side * 2.0, 58, pick, 11);
         spawnEnemyPack(63, ['charger', 'armored', 'charger']);
-        const pPow = { op: 'pow', val: -(6 + st), label: '공격력 증감' };
-        const pNeg = { op: '+', val: -(7 + st), label: '분대 증원' };
+        const pPow = { op: 'pow', val: -(6 + st), label: '공격력 약화' };
+        const pNeg = { op: '+', val: -(7 + st), label: '분대 축소' };
         spawnGatePair(71, {
           specs: side < 0 ? [pPow, pNeg] : [pNeg, pPow],
         });
@@ -1787,7 +1865,7 @@
         }
         const pLock1 = { op: '+', val: -(8 + st), label: '고정 함정', locked: true };
         const pLock2 = { op: 'pow', val: -(6 + st), label: '고정 약화', locked: true };
-        const pOpen  = { op: '+', val: -(5 + st), label: '분대 증원' };
+        const pOpen  = { op: '+', val: -(5 + st), label: '분대 축소' };
         spawnGatePair(71, {
           threeLane: true,
           specs: side < 0 ? [pLock1, pOpen, pLock2] : [pLock2, pLock1, pOpen],
@@ -1797,8 +1875,8 @@
       case 'final_trial': {
         spawnMiniSwarm(0, 59, 9 + Math.min(st, 5));
         const pDiv = { op: '÷', val: 2, label: '병력 반감', locked: true };
-        const pPow = { op: 'pow', val: -(5 + st), label: '공격력 증감' };
-        const pNeg = { op: '+', val: -(8 + st), label: '분대 증원' };
+        const pPow = { op: 'pow', val: -(5 + st), label: '공격력 약화' };
+        const pNeg = { op: '+', val: -(8 + st), label: '분대 축소' };
         spawnGatePair(69, {
           threeLane: true,
           moving: true,
@@ -1810,7 +1888,7 @@
   }
 
   function spawnBoss() {
-    const hp = Math.round(5600 * Math.pow(1.52, state.stage - 1) + (state.stage - 1) * 1000);
+    const hp = Math.round(4000 * Math.pow(1.40, state.stage - 1) + (state.stage - 1) * 800);
     state.boss = {
       x: 0, z: 38,
       hp, maxHp: hp,
@@ -1935,6 +2013,7 @@
     const coins = e.kind === 'miniboss' ? 6 : (e.kind === 'armored' || e.kind === 'charger' ? 2 : (e.kind === 'mini' ? (Math.random() < 0.35 ? 1 : 0) : 1));
     spawnContracts(e.x, e.z, coins);
     if (e.kind === 'miniboss') {
+      state.hitstop = Math.max(state.hitstop, 0.06);
       const rescue = 3 + Math.min(4, state.stage);
       addSquad(rescue);
       pushToast(`🎉 정예 수문장 처치! 분대 +${rescue}명!`, 'gold');
@@ -1974,6 +2053,69 @@
       spawnContracts(bs.x, bs.z, 10);
       spawnConfetti(60);
     }
+  }
+
+  function awardNearMiss(x, z) {
+    // Graze: passed within 0.35 of a trap's collision edge without being hit.
+    state.combo++;
+    state.comboT = 2.5;
+    addFever(4);
+    addPopup(x, z, '아슬아슬!', '#3ef3ff');
+    sfx.playCollect();
+  }
+
+  function fireExecute() {
+    // Active skill "집행 선고": Space / on-screen button, 6s cooldown.
+    // Piercing volley down the player's lane: volley damage x3, non-boss
+    // enemies at <=30% HP are executed instantly, boss takes 2x inside its
+    // <=25% HP execute zone. A successful execution triggers 60ms hitstop.
+    if (state.mode !== 'playing' && state.mode !== 'bonus') return false;
+    if (state.skillCd > 0) return false;
+    const stats = getCombatStats();
+    const baseDmg = stats.totalVolleyDmg * 3;
+    state.skillCd = 6;
+    state.skillFlash = 0.25;
+    state.hitstop = Math.max(state.hitstop, 0.03);
+    sfx.playFever();
+    addPopup(state.playerX, 2.2, '집행 선고!', '#ffd93b');
+    addBurst(state.playerX, 4, '#ffd93b', 12);
+    let executed = false;
+    for (let j = state.enemies.length - 1; j >= 0; j--) {
+      const e = state.enemies[j];
+      if (e.frozen > 0) continue;
+      if (e.z <= 1.7 || e.z > 74) continue;
+      if (Math.abs(e.x - state.playerX) > 1.2) continue;
+      if (e.hp <= e.maxHp * 0.30) {
+        e.hp = 0;
+        handleEnemyKilled(e);
+        executed = true;
+      } else {
+        e.hp -= baseDmg;
+        e.hitFlash = 1;
+        if (e.hp <= 0) handleEnemyKilled(e);
+      }
+    }
+    if (state.boss && state.boss.frozen <= 0 && Math.abs(state.boss.x - state.playerX) <= 2.5) {
+      const inExecZone = state.boss.hp <= state.boss.maxHp * 0.25;
+      const wasAlive = state.boss.hp > 0;
+      damageBoss(baseDmg * (inExecZone ? 2 : 1));
+      if (wasAlive && state.boss && state.boss.hp <= 0) executed = true;
+    }
+    if (executed) {
+      state.hitstop = Math.max(state.hitstop, 0.06);
+      state.shake = Math.max(state.shake, 0.3);
+    }
+    updateSkillButton();
+    return true;
+  }
+
+  function updateSkillButton() {
+    if (!skillBtn) return;
+    const active = state.mode === 'playing' || state.mode === 'bonus';
+    skillBtn.classList.toggle('active', active);
+    const cooling = state.skillCd > 0;
+    skillBtn.classList.toggle('cooling', cooling);
+    skillBtn.textContent = cooling ? String(Math.ceil(state.skillCd)) : '집행 선고';
   }
 
   function damageVault(idx, dmg) {
@@ -2036,6 +2178,10 @@
     state.contracts = 0;
     state.kills = 0;
     state.shake = 0;
+    state.hitstop = 0;
+    state.skillCd = 0;
+    state.skillFlash = 0;
+    state.gateStreak = 0;
     state.hitInvuln = 0;
     state.bonusTimer = 0;
     state.droneT = 0.2;
@@ -2083,8 +2229,8 @@
     spawnMiniSwarm(-side0 * 2.0, 27, 5);
     spawnGatePair(46, {
       specs: side0 < 0
-        ? [{ op: '+', val: deepNeg, label: '분대 증원' }, { op: '+', val: -4, label: '분대 증원' }]
-        : [{ op: '+', val: -4, label: '분대 증원' }, { op: '+', val: deepNeg, label: '분대 증원' }],
+        ? [{ op: '+', val: deepNeg, label: '분대 축소' }, { op: '+', val: -4, label: '분대 축소' }]
+        : [{ op: '+', val: -4, label: '분대 축소' }, { op: '+', val: deepNeg, label: '분대 축소' }],
     });
 
     state.mode = 'playing';
@@ -2107,6 +2253,22 @@
     state.mode = victory ? 'victory' : 'gameover';
     bossWrap.classList.remove('active');
     weaponBadge.classList.remove('active');
+
+    // Purge frozen death silhouettes so none survives onto the end screen,
+    // and clear transient states whose decay was gated on playing/bonus.
+    state.enemies = state.enemies.filter((e) => e.frozen <= 0);
+    for (const e of state.enemies) e.hitFlash = 0;
+    if (state.boss) {
+      state.boss.hitFlash = 0;
+      state.boss.warnTimer = 0;
+      state.boss.warnLanes = [];
+      if (state.boss.frozen > 0) state.boss = null;
+    }
+    state.shake = 0;
+    state.hitstop = 0;
+    state.skillFlash = 0;
+    state.skillCd = 0;
+    updateSkillButton();
 
     const consolation = victory ? 0 : Math.round((8 + Math.floor((state.dist / STAGE_LENGTH) * 12) + state.stage * 3) * (1 + (meta.upgrades.gold || 0) * 0.15));
     state.contracts += consolation;
@@ -2153,6 +2315,17 @@
     uiDist.textContent = pct + '%';
     uiProg.style.width = pct + '%';
 
+    if (state.boss) {
+      const bRatio = clamp(state.boss.hp / state.boss.maxHp, 0, 1);
+      const inExec = bRatio > 0 && bRatio <= 0.25;
+      bossExecBadge.style.display = inExec ? 'inline-block' : 'none';
+      bossExecZone.classList.toggle('on', inExec);
+    } else {
+      bossExecBadge.style.display = 'none';
+      bossExecZone.classList.remove('on');
+    }
+    updateSkillButton();
+
     const fPct = state.feverT > 0 ? clamp((state.feverT / 6.0) * 100, 0, 100) : clamp(state.fever, 0, 100);
     uiFever.style.width = fPct + '%';
     uiFeverLbl.textContent = state.feverT > 0 ? '🔥 FEVER OVERDRIVE!' : 'FEVER';
@@ -2181,6 +2354,14 @@
   window.addEventListener('keydown', (e) => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (!e.repeat) fireExecute();
+    }
+  });
+  skillBtn.addEventListener('click', () => {
+    sfx.init();
+    fireExecute();
   });
   window.addEventListener('keyup', (e) => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
@@ -2288,6 +2469,31 @@
   }
 
   function updateEffects(dt) {
+    // Frozen death-silhouette countdowns run in EVERY mode. They used to live
+    // behind the playing/bonus gate in update(), so a frozen enemy/boss caught
+    // by an end screen never expired and stayed drawn forever. Expiry removes
+    // the enemy; a defeated boss starts the bonus rush (playing/bonus only).
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      if (e.frozen > 0) {
+        e.frozen -= dt;
+        if (e.frozen <= 0) state.enemies.splice(i, 1);
+      }
+    }
+    if (state.boss && state.boss.frozen > 0) {
+      const bs = state.boss;
+      bs.frozen -= dt;
+      if (bs.frozen <= 0) {
+        bs.frozen = 0;
+        if (state.mode === 'playing' || state.mode === 'bonus') {
+          startBonusRush();
+          return true;
+        }
+      }
+    }
+    if (state.skillCd > 0) state.skillCd = Math.max(0, state.skillCd - dt);
+    if (state.skillFlash > 0) state.skillFlash = Math.max(0, state.skillFlash - dt);
+
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const pt = state.particles[i];
       pt.life -= dt;
@@ -2321,11 +2527,16 @@
       cf.rot += cf.vrot * dt;
       if (cf.life <= 0 || cf.y > H + 30) state.confetti.splice(i, 1);
     }
+    return false;
   }
 
   function update(dt) {
     state.time += dt;
-    updateEffects(dt);
+    if (updateEffects(dt)) {
+      // Boss defeat just started the bonus rush; skip the rest of this frame.
+      updateHUD();
+      return;
+    }
 
     if (state.mode !== 'playing' && state.mode !== 'bonus') return;
 
@@ -2408,12 +2619,19 @@
         const bx = lerp(shooter.x, clamp(state.playerX + spreadX, -ROAD_HALF + 0.4, ROAD_HALF - 0.4), 0.45);
         const bz = Math.max(1.5, shooter.z + 0.35);
         const vx = (k - (stats.streams - 1) * 0.5) * stats.wDef.spreadAngle * 18;
+        // §7-2 boss DPS: the boss strafes ±2.5, so an unaimed volley mostly
+        // misses and boss HP barely moves (playtest: 89% with power 71).
+        // When a boss is up, squad bullets converge on its current x
+        // (same lead-aim the drones already use) so DPS scales as designed.
+        const aimVx = state.boss
+          ? clamp((state.boss.x - bx) / Math.max(0.15, (state.boss.z - bz) / 70), -20, 20)
+          : vx;
         if (shooter) shooter.muzzle = 1;
         state.bullets.push({
           x: bx,
           z: bz,
-          vx,
-          vz: 56,
+          vx: aimVx,
+          vz: 70,
           dmg: stats.perBulletDmg,
           pierce: stats.wDef.pierce + (fever ? 2 : 0),
           splash: stats.wDef.splash || 0,
@@ -2439,7 +2657,7 @@
               x: d.x,
               z: d.z + 0.3,
               vx,
-              vz: 58,
+              vz: 70,
               dmg: stats.totalVolleyDmg * 0.24,
               pierce: droneLv >= 3 ? 2 : 1,
               splash: 0,
@@ -2488,7 +2706,9 @@
     // Update Gates (resolve & cull at <= 1.85 so they never occlude squad)
     for (let i = state.gates.length - 1; i >= 0; i--) {
       const g = state.gates[i];
-      g.z -= adv;
+      // Gates approach 18% slower than the track scroll, giving the player
+      // a longer window to shoot a red gate and flip it before it arrives.
+      g.z -= adv * 0.82;
       const shift = g.moving ? Math.sin(state.time * 2.2 + g.movePh) * 0.75 : 0;
       for (const p of g.panels) {
         if (p.tickCd > 0) p.tickCd = Math.max(0, p.tickCd - dt);
@@ -2549,7 +2769,19 @@
         }
 
         sfx.playGate(good);
-        if (good) { addFever(14); addBurst(state.playerX, 1.5, '#6fe3c4', 10); }
+        if (good) {
+          addFever(14);
+          addBurst(state.playerX, 1.5, '#6fe3c4', 10);
+          state.gateStreak++;
+          if (state.gateStreak >= 3) {
+            state.gateStreak = 0;
+            state.contracts += 5;
+            addPopup(state.playerX, 1.5, '게이트 3연속! +5G', '#ffd93b');
+            pushToast('게이트 3연속! +5G', 'gold');
+          }
+        } else {
+          state.gateStreak = 0;
+        }
         state.gates.splice(i, 1);
       } else if (g.z <= 1.85) {
         state.gates.splice(i, 1);
@@ -2574,6 +2806,8 @@
         if (Math.abs(w.x - state.playerX) < w.w * 0.55 && state.hitInvuln <= 0 && !fever) {
           pushToast('💥 바리케이드 충돌!', 'bad');
           if (applySquadLoss(Math.max(3, Math.ceil(state.squad * 0.34)))) return;
+        } else if (Math.abs(w.x - state.playerX) < w.w * 0.55 + 0.35 && state.hitInvuln <= 0 && !fever) {
+          awardNearMiss(w.x, w.z);
         }
         state.walls.splice(i, 1);
       }
@@ -2588,6 +2822,8 @@
       if (h.z <= 1.85) {
         if (Math.abs(h.hx - state.playerX) < 1.35 && state.hitInvuln <= 0 && !fever) {
           if (applySquadLoss(Math.max(2, Math.ceil(state.squad * 0.30)))) return;
+        } else if (Math.abs(h.hx - state.playerX) < 1.35 + 0.35 && state.hitInvuln <= 0 && !fever) {
+          awardNearMiss(h.hx, h.z);
         }
         state.hammers.splice(i, 1);
       }
@@ -2600,6 +2836,8 @@
       if (r.z <= 1.85) {
         if (Math.abs(r.x - state.playerX) < r.w * 0.52 && state.hitInvuln <= 0 && !fever) {
           if (applySquadLoss(Math.max(2, Math.ceil(state.squad * 0.28)))) return;
+        } else if (Math.abs(r.x - state.playerX) < r.w * 0.52 + 0.35 && state.hitInvuln <= 0 && !fever) {
+          awardNearMiss(r.x, r.z);
         }
         state.rollers.splice(i, 1);
       }
@@ -2677,15 +2915,18 @@
             if (!hitPanel.locked && (hitPanel.op === '+' || hitPanel.op === 'pow')) {
               if (hitPanel.gained < 12) {
                 hitPanel.dmgAcc += b.dmg;
-                if (hitPanel.dmgAcc >= state.refBulletDmg * 0.92 && hitPanel.tickCd <= 0) {
+                if (hitPanel.dmgAcc >= state.refBulletDmg * 0.55 && hitPanel.tickCd <= 0) {
                   hitPanel.dmgAcc = 0;
-                  hitPanel.tickCd = 0.085;
+                  hitPanel.tickCd = 0.05;
                   hitPanel.gained++;
                   const prev = hitPanel.val;
-                  hitPanel.val += 1;
+                  // Negative panels climb +2 per tick (a -4 panel flips in
+                  // 2 ticks, a -8 in 4), positive panels still climb +1.
+                  hitPanel.val += hitPanel.val < 0 ? 2 : 1;
                   hitPanel.bounce = 1;
                   if (prev < 0 && hitPanel.val >= 0) {
                     hitPanel.val = 1;
+                    hitPanel.label = hitPanel.op === 'pow' ? '공격력 강화' : '분대 증원';
                     hitPanel.flipFlash = 1.0;
                     hitPanel.bounce = 2.0;
                     const cx = (hitPanel.x0 + hitPanel.x1) * 0.5 + shift;
@@ -2763,7 +3004,7 @@
       // 5. Boss
       if (!remove && state.boss && state.boss.frozen <= 0) {
         const bs = state.boss;
-        if (Math.abs(b.z - bs.z) < 2.6 && Math.abs(b.x - bs.x) < 2.5) {
+        if (Math.abs(b.z - bs.z) < 2.6 && Math.abs(b.x - bs.x) < 3.3) {
           damageBoss(b.dmg);
           b.pierce--;
           if (b.pierce <= 0) remove = true;
@@ -2793,11 +3034,9 @@
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt * 8);
-      if (e.frozen > 0) {
-        e.frozen -= dt;
-        if (e.frozen <= 0) state.enemies.splice(i, 1);
-        continue;
-      }
+      // Frozen countdown lives in updateEffects() (mode-independent); here a
+      // frozen enemy is only skipped, never double-decremented.
+      if (e.frozen > 0) continue;
       if (e.kind === 'charger' && e.z <= 26 && !e.charging) {
         e.charging = true;
       }
@@ -2826,11 +3065,8 @@
       if (bs.hitFlash > 0) bs.hitFlash = Math.max(0, bs.hitFlash - dt * 8);
       if (bs.rageArmorT > 0) bs.rageArmorT = Math.max(0, bs.rageArmorT - dt);
       if (bs.frozen > 0) {
-        bs.frozen -= dt;
-        if (bs.frozen <= 0) {
-          startBonusRush();
-          return;
-        }
+        // Frozen countdown lives in updateEffects(); the boss stays inert
+        // while frozen and its expiry starts the bonus rush from there.
       } else {
         bs.z -= (bs.rage ? 1.55 : 1.05) * dt;
         bs.x = Math.sin(state.time * (bs.rage ? 1.95 : 1.4)) * 2.5;
@@ -3076,7 +3312,7 @@
     }
 
     // 2.3 Boss Danger Lane Carpet (Floor Layer)
-    if (state.boss && state.boss.warnTimer > 0 && state.boss.frozen <= 0) {
+    if (state.boss && (state.mode === 'playing' || state.mode === 'bonus') && state.boss.warnTimer > 0 && state.boss.frozen <= 0) {
       const lanes = (state.boss.warnLanes && state.boss.warnLanes.length) ? state.boss.warnLanes : [state.boss.warnLaneX];
       const pulse = 0.36 + 0.24 * Math.sin(state.time * 22);
       for (const lx of lanes) {
@@ -3224,16 +3460,19 @@
     }
 
     // Enemies (cull at <= 1.70, sort frozen silhouettes at >= 1.95)
+    // Frozen silhouettes are never drawn outside playing/bonus (defense in
+    // depth: updateEffects() + showEndScreen() already clear them).
     for (const e of state.enemies) {
       if (e.z <= 1.70 || e.z > 74) continue;
+      if (e.frozen > 0 && state.mode !== 'playing' && state.mode !== 'bonus') continue;
       drawList.push({ z: e.frozen > 0 ? Math.max(e.z, 1.95) : e.z, fn: () => {
         const p = proj(e.x, e.z, state.camX, state.bend);
         drawEnemy(p.x, p.y, p.s * 1.15, e, state.time);
       }});
     }
 
-    // Boss
-    if (state.boss) {
+    // Boss (frozen boss silhouette is never drawn outside playing/bonus)
+    if (state.boss && !(state.boss.frozen > 0 && state.mode !== 'playing' && state.mode !== 'bonus')) {
       const bs = state.boss;
       drawList.push({ z: bs.z, fn: () => {
         const p = proj(bs.x, bs.z, state.camX, state.bend);
@@ -3362,6 +3601,12 @@
     }
     ctx.globalAlpha = 1;
 
+    // Execute-skill flash (gold, fades with state.skillFlash)
+    if (state.skillFlash > 0) {
+      ctx.fillStyle = `rgba(255, 217, 59, ${clamp(state.skillFlash * 1.6, 0, 0.55)})`;
+      ctx.fillRect(-20, -20, W + 40, H + 40);
+    }
+
     // Victory Confetti Ribbons (Screen Space)
     for (const cf of state.confetti) {
       ctx.save();
@@ -3383,12 +3628,36 @@
      ========================================================================= */
   let lastTs = performance.now();
   function frame(ts) {
-    const dt = Math.min((ts - lastTs) / 1000, 0.05);
+    const rawDt = Math.min((ts - lastTs) / 1000, 0.05);
     lastTs = ts;
+    let dt = rawDt;
+    if (state.hitstop > 0) {
+      state.hitstop = Math.max(0, state.hitstop - rawDt);
+      dt = 0;
+    }
     update(dt);
     render();
     requestAnimationFrame(frame);
   }
+  // Minimal regression hook (no production effect): read state, start a run,
+  // force-end it, and force one frozen enemy for the end-screen regression.
+  window.__TINY_SQUAD_TEST__ = {
+    get state() { return state; },
+    start() { resetGame(false); },
+    end(victory) { showEndScreen(!!victory); },
+    fireSkill() { return fireExecute(); },
+    freezeOneEnemy() {
+      if (state.mode !== 'playing' && state.mode !== 'bonus') resetGame(false);
+      const e = {
+        x: state.playerX, z: 3.0, hp: 10, maxHp: 10, scale: 1.0,
+        kind: 'slime', charging: false, frozen: 0.22, hitFlash: 0, seed: 0,
+      };
+      state.enemies.push(e);
+      return e;
+    },
+    forceFrozenEnemy() { return this.freezeOneEnemy(); },
+  };
+
   requestAnimationFrame(frame);
 })();
 </script>
