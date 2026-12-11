@@ -1,0 +1,3 @@
+# Placeholder — add the real publisher line here when an ad network is connected.
+# Example format (DO NOT use until a publisher ID has been issued):
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

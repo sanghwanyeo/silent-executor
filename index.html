@@ -3,6 +3,15 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#3c2a21" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="꼬마 집행대" />
+<meta name="description" content="빨간 게이트를 반전시키고 보스를 격파하는 꼬마 분대 러너" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
 <title>꼬마 집행대 // TINY SQUAD RUSH</title>
 <style>
   :root {
@@ -365,6 +374,115 @@
   }
   .mute-row .icon-btn { min-width: 44px; min-height: 44px; }
 
+  /* Run summary: gold breakdown (replaces the single total line) */
+  .gold-breakdown {
+    background: #fffdf8; border: 2.5px solid var(--line);
+    border-radius: 14px; padding: 10px 14px; margin-bottom: 14px;
+    text-align: left; display: none;
+  }
+  .gold-breakdown.on { display: block; }
+  .gold-breakdown .gb-row {
+    display: flex; justify-content: space-between;
+    font-size: 13px; font-weight: 800; color: var(--ink);
+    line-height: 1.7;
+  }
+  .gold-breakdown .gb-row.total {
+    border-top: 2px dashed var(--line); margin-top: 4px; padding-top: 4px;
+    font-size: 14px; font-weight: 900;
+  }
+  .gold-breakdown .gb-row .gb-gold { color: #c47400; }
+
+  /* Next-goal line (victory: next boss; defeat/title: cheapest upgrade) */
+  .goal-line {
+    font-size: 13px; font-weight: 900; color: var(--ink);
+    background: #ffe8a3; border: 2.5px solid var(--line);
+    border-radius: 12px; padding: 8px 12px; margin-bottom: 14px;
+    display: none; line-height: 1.4;
+  }
+  .goal-line.on { display: block; }
+
+  /* Daily attendance line on the title screen */
+  .daily-line {
+    font-size: 12.5px; font-weight: 800; color: #1f7a32;
+    background: #e6f4dc; border: 2.5px solid var(--line);
+    border-radius: 12px; padding: 8px 12px; margin-bottom: 14px;
+    display: none; line-height: 1.4;
+  }
+  .daily-line.on { display: block; }
+
+  /* Rewarded-ad buttons: always secondary, below the primary action */
+  .ad-btn {
+    width: 100%; min-height: 44px; margin-top: 10px; padding: 10px 14px;
+    border: 2.5px solid var(--line); border-radius: 14px;
+    background: #fff3c4; color: var(--ink);
+    font-size: 13px; font-weight: 900; cursor: pointer;
+  }
+  .ad-btn:active { transform: translateY(2px); }
+  .ad-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .ad-btn:disabled:active { transform: none; }
+  .ad-btn.used { display: none; }
+
+  /* Install row on the title screen (Android prompt / iOS hint) */
+  .install-row { display: none; margin-bottom: 14px; }
+  .install-row.on { display: block; }
+  .install-row .ad-btn { margin-top: 0; background: var(--cream); }
+  .install-hint {
+    font-size: 12.5px; font-weight: 800; color: var(--muted);
+    background: var(--cream); border: 2.5px solid var(--line);
+    border-radius: 12px; padding: 10px 12px; line-height: 1.5;
+  }
+
+  /* Bonus-rush +5s rewarded button (HUD, only while vaults remain) */
+  .bonus-ad-btn {
+    margin-top: 6px; min-height: 44px; padding: 8px 16px;
+    border: 3px solid var(--line); border-radius: 99px;
+    background: #fff3c4; color: var(--ink);
+    font-size: 13px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
+    pointer-events: auto; display: none;
+  }
+  .bonus-ad-btn.on { display: inline-block; }
+  .bonus-ad-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(74, 52, 40, 0.35); }
+  .bonus-ad-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .bonus-ad-btn.used { display: none; }
+
+  /* Test-ad overlay (stub provider only — clearly labelled, not a real ad) */
+  .test-ad-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(45, 32, 48, 0.72); padding: 14px;
+  }
+  .test-ad-overlay.on { display: flex; }
+  .test-ad-card {
+    width: min(380px, 94vw); background: var(--cream);
+    border: 4px solid var(--line); border-radius: 24px; padding: 22px 20px;
+    box-shadow: 0 10px 0 rgba(74, 52, 40, 0.45);
+    text-align: center;
+  }
+  .test-ad-card .ad-tag {
+    display: inline-block; font-size: 11px; font-weight: 900; letter-spacing: 0.06em;
+    background: #ffe8a3; color: var(--ink);
+    border: 2.5px solid var(--line); padding: 4px 12px; border-radius: 99px; margin-bottom: 10px;
+  }
+  .test-ad-card h2 { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
+  .test-ad-card p { font-size: 13.5px; line-height: 1.55; color: var(--muted); font-weight: 600; margin-bottom: 14px; }
+  .test-ad-card .ad-count {
+    font-size: 15px; font-weight: 900; color: var(--ink); margin-bottom: 14px;
+  }
+  .test-ad-card .ad-close {
+    width: 100%; min-height: 44px; padding: 12px 18px;
+    border: 3px solid var(--line); border-radius: 16px;
+    background: #45b854; box-shadow: 0 5px 0 var(--line);
+    color: #fff; font-size: 16px; font-weight: 900; cursor: pointer;
+  }
+  .test-ad-card .ad-close:disabled { opacity: 0.55; cursor: not-allowed; }
+  .test-ad-card .ad-cancel {
+    width: 100%; min-height: 44px; margin-top: 10px; padding: 10px 14px;
+    border: 2.5px solid var(--line); border-radius: 14px;
+    background: var(--cream); color: var(--muted);
+    font-size: 13px; font-weight: 900; cursor: pointer;
+  }
+
   /* 390px-class phones: stable two-row top — survival pills + actions on
      row 1, objective bars on a full-width row 2, so the boss bar appearing
      never shifts the layout. */
@@ -431,6 +549,7 @@
             <span id="uiBonusTimer">5.0초</span>
           </div>
           <div class="bar-track" style="height:7px;"><div class="bar-fill" id="uiBonusBar" style="background:#ffc93c;"></div></div>
+          <button class="bonus-ad-btn" id="btnBonusAd" type="button">⏱ +5초 📺 광고 보기</button>
         </div>
       </div>
 
@@ -476,6 +595,23 @@
       <div class="sum-box"><div class="k">처치 수</div><div class="v" id="stKills">0</div></div>
     </div>
     <div class="score-line" id="ovScoreLine" style="display:none;"></div>
+    <div class="gold-breakdown" id="ovGoldBreakdown">
+      <div class="gb-row"><span>처치</span><span class="gb-gold" id="gbKills">+0G</span></div>
+      <div class="gb-row"><span>게이트</span><span class="gb-gold" id="gbGates">+0G</span></div>
+      <div class="gb-row"><span>금고</span><span class="gb-gold" id="gbVaults">+0G</span></div>
+      <div class="gb-row" id="gbConsRow"><span>위로 보상</span><span class="gb-gold" id="gbCons">+0G</span></div>
+  <div class="gb-row" id="gbDoubleRow" style="display:none;"><span>광고 2배 보너스</span><span class="gb-gold" id="gbDouble">+0G</span></div>
+      <div class="gb-row total"><span>합계</span><span class="gb-gold" id="gbTotal">+0G</span></div>
+    </div>
+    <div class="goal-line" id="ovGoalLine"></div>
+    <div class="daily-line" id="ovDailyLine"></div>
+
+    <div class="install-row" id="installRow">
+      <button class="ad-btn" id="btnInstall" type="button">📲 홈 화면에 추가하기</button>
+      <div class="install-hint" id="iosInstallHint" style="display:none;">아이폰/아이패드: 아래 공유 버튼(⬆️) → “홈 화면에 추가”를 누르면 앱처럼 바로 출격할 수 있어요.</div>
+    </div>
+
+    <button class="ad-btn" id="btnDailyAd" type="button" style="display:none;">📺 광고 보고 30G 받기 (오늘 0/3)</button>
 
     <div class="shop-wrap">
       <div class="shop-head">
@@ -489,6 +625,8 @@
     </div>
 
     <button class="primary-btn" id="btnStart">출격 개시! (START)</button>
+    <button class="ad-btn" id="btnRevive" type="button" style="display:none;">📺 광고 보고 부활하기</button>
+    <button class="ad-btn" id="btnDoubleGold" type="button" style="display:none;">📺 광고 보고 골드 2배</button>
     <button class="secondary-btn" id="btnToTitle" type="button" style="display:none;">타이틀로 돌아가기</button>
   </div>
 </div>
@@ -511,6 +649,94 @@
   </div>
 </div>
 
+<!-- Test-ad overlay (stub provider only — clearly labelled, not a real ad) -->
+<div class="test-ad-overlay" id="testAdOverlay">
+  <div class="test-ad-card">
+    <div class="ad-tag">테스트 광고 · 실제 광고 아님</div>
+    <h2 id="testAdTitle">📺 광고</h2>
+    <p id="testAdBody">이 자리에 실제 광고가 들어갑니다.<br/>끝까지 보면 보상이 지급됩니다.</p>
+    <div class="ad-count" id="testAdCount">5초 후 닫을 수 있어요</div>
+    <button class="ad-close" id="testAdClose" type="button" disabled>닫기 (5)</button>
+    <button class="ad-cancel" id="testAdCancel" type="button">광고 그만보기 (보상 없음)</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   window.__ADS__ — STUB PROVIDER (placeholder, no real ad network wired)
+   -------------------------------------------------------------------------
+   Real providers (AdSense H5 / Playgama) implement the same three methods;
+   the game never talks to an ad network directly. To swap in a real
+   provider, replace this whole block with the provider's implementation —
+   the game only calls window.__ADS__.isReady / showInterstitial /
+   showRewarded. No publisher ID or credential is invented here.
+   The shipped stub shows a clearly-labelled 5s TEST ad overlay. A reward
+   is granted only when the user watches to the end (closes after the
+   countdown); closing early via "광고 그만보기" resolves completed:false
+   and grants nothing. If window.__ADS__ is absent, the game skips ads
+   entirely and never blocks play.
+   ========================================================================= */
+(function () {
+  'use strict';
+  var overlay = document.getElementById('testAdOverlay');
+  var titleEl = document.getElementById('testAdTitle');
+  var bodyEl = document.getElementById('testAdBody');
+  var countEl = document.getElementById('testAdCount');
+  var closeBtn = document.getElementById('testAdClose');
+  var cancelBtn = document.getElementById('testAdCancel');
+  var timer = null;
+  var resolveFn = null;
+
+  function finish(completed) {
+    if (timer) { clearInterval(timer); timer = null; }
+    overlay.classList.remove('on');
+    if (resolveFn) { var r = resolveFn; resolveFn = null; r(completed); }
+  }
+
+  function showTestAd(kind, placement) {
+    return new Promise(function (resolve) {
+      resolveFn = resolve;
+      titleEl.textContent = kind === 'rewarded' ? '📺 리워드 광고' : '📺 광고';
+      bodyEl.innerHTML = kind === 'rewarded'
+        ? '이 자리에 실제 광고가 들어갑니다.<br/>끝까지 보면 보상이 지급됩니다.'
+        : '이 자리에 실제 광고가 들어갑니다.<br/>5초 뒤에 닫을 수 있어요.';
+      cancelBtn.style.display = kind === 'rewarded' ? '' : 'none';
+      var remaining = 5;
+      closeBtn.disabled = true;
+      closeBtn.textContent = '닫기 (' + remaining + ')';
+      countEl.textContent = remaining + '초 후 닫을 수 있어요';
+      overlay.classList.add('on');
+      timer = setInterval(function () {
+        remaining -= 1;
+        if (remaining <= 0) {
+          clearInterval(timer); timer = null;
+          closeBtn.disabled = false;
+          closeBtn.textContent = '닫기';
+          countEl.textContent = '광고를 끝까지 봤어요!';
+        } else {
+          closeBtn.textContent = '닫기 (' + remaining + ')';
+          countEl.textContent = remaining + '초 후 닫을 수 있어요';
+        }
+      }, 1000);
+    });
+  }
+
+  closeBtn.addEventListener('click', function () { finish(true); });
+  cancelBtn.addEventListener('click', function () { finish(false); });
+
+  window.__ADS__ = {
+    isReady: function (kind) { return kind === 'interstitial' || kind === 'rewarded'; },
+    showInterstitial: function (opts) {
+      return showTestAd('interstitial', opts && opts.placement)
+        .then(function (done) { return { shown: done }; });
+    },
+    showRewarded: function (opts) {
+      return showTestAd('rewarded', opts && opts.placement)
+        .then(function (done) { return { completed: done, reward: done ? (opts && opts.placement) || 'reward' : null }; });
+    },
+  };
+})();
+</script>
 <script>
 (() => {
   'use strict';
@@ -733,6 +959,10 @@
     stage: 1,
     wallet: 0,
     upgrades: { squad: 0, power: 0, rate: 0, gold: 0, drone: 0, heavy: 0 },
+    // Save ver 4 fields (added for the ads loop): daily attendance + daily
+    // rewarded-gold counter. Missing on ver-3 saves -> defaults below.
+    lastDaily: '',
+    adsDaily: { date: '', count: 0 },
   };
 
   function upgradeCost(def) {
@@ -741,7 +971,7 @@
   }
 
   function saveMeta() {
-    const data = { ver: 3, stage: meta.stage, wallet: meta.wallet, upgrades: meta.upgrades };
+    const data = { ver: 4, stage: meta.stage, wallet: meta.wallet, upgrades: meta.upgrades, lastDaily: meta.lastDaily, adsDaily: meta.adsDaily };
     try { localStorage.setItem('tiny_squad_save_v3', JSON.stringify(data)); } catch (e) {}
     if (window.Neoburi) {
       window.Neoburi.save(data, 'default', { silent: true });
@@ -749,13 +979,22 @@
   }
 
   function applySaveData(d) {
-    if (!d || typeof d !== 'object' || d.ver !== 3) return;
+    // Ver 3 saves load as-is (missing ver-4 fields default to empty);
+    // anything else is discarded, as before.
+    if (!d || typeof d !== 'object' || (d.ver !== 3 && d.ver !== 4)) return;
     meta.stage = Math.max(1, Math.min(99, Math.trunc(Number(d.stage) || 1)));
     if (typeof d.wallet === 'number' && !Number.isNaN(d.wallet)) meta.wallet = Math.max(0, Math.floor(d.wallet));
     if (d.upgrades && typeof d.upgrades === 'object') {
       for (const def of UPGRADE_DEFS) {
         meta.upgrades[def.key] = clamp(Math.trunc(Number(d.upgrades[def.key]) || 0), 0, def.maxLv);
       }
+    }
+    meta.lastDaily = typeof d.lastDaily === 'string' ? d.lastDaily : '';
+    if (d.adsDaily && typeof d.adsDaily === 'object') {
+      meta.adsDaily = {
+        date: typeof d.adsDaily.date === 'string' ? d.adsDaily.date : '',
+        count: clamp(Math.trunc(Number(d.adsDaily.count) || 0), 0, 3),
+      };
     }
     if (state.mode === 'title') {
       state.stage = meta.stage;
@@ -1527,6 +1766,16 @@
     combo: 0,
     comboT: 0,
     contracts: 0,
+    // Gold breakdown for the run summary (all flow into state.contracts).
+    goldKills: 0,      // coins picked up (kills, boss, walls)
+    goldGates: 0,      // gate-streak +5G bonuses
+    goldVaults: 0,     // bonus-rush vault gold
+    goldConsolation: 0, // defeat consolation (0 on victory)
+    revivedThisRun: false, // rewarded revive: 1 per run
+    startSquad: 3,         // squad at run start (revive cap)
+    goldDoubled: false,    // rewarded 2x gold: 1 per victory
+    bonusAdUsed: false,    // bonus-rush +5s: 1 per rush
+    endWasBonus: false,    // defeat happened during the bonus rush
     kills: 0,
     shake: 0,
     hitstop: 0,
@@ -1606,6 +1855,273 @@
   const btnPause = document.getElementById('btnPause');
   const btnRestart = document.getElementById('btnRestart');
   const btnMute = document.getElementById('btnMute');
+
+  /* =========================================================================
+     5.5 ADS LOOP (stub provider) + RETENTION HOOKS
+     -------------------------------------------------------------------------
+     - window.__ADS__ is the only ad seam (see the stub script above <script>).
+       Provider-absent = ads skipped, rewarded buttons disabled, play never
+       blocked, no reward without a completed view.
+     - Interstitial: victory -> next stage only. 1 per 2 clears, >=120s gap,
+       max 4/session, first victory of the session is always ad-free.
+     - Rewarded revive: defeat only, >=30% progress, 1/run, squad -> 5
+       (capped at start-of-run squad), 3.0s invuln, boss HP/dist untouched.
+     - Rewarded 2x gold: victory only, x2.0 on run gold, 1/victory.
+     - Bonus-rush +5s: 1/rush, timer capped at 10s.
+     - Daily rewarded +30G: 3/day (local date).
+     - Daily attendance: first run of the day auto-banks +20G.
+     ========================================================================= */
+  const BOSS_NAMES = ['👑 메카 부엉이 대장', '🦀 대왕 킹크랩 보스', '⛄ 설원 예티 골렘'];
+  function bossHpFor(stage) {
+    return Math.round(4000 * Math.pow(1.40, stage - 1) + (stage - 1) * 800);
+  }
+
+  const ovGoldBreakdown = document.getElementById('ovGoldBreakdown');
+  const gbKills = document.getElementById('gbKills');
+  const gbGates = document.getElementById('gbGates');
+  const gbVaults = document.getElementById('gbVaults');
+  const gbConsRow = document.getElementById('gbConsRow');
+  const gbCons = document.getElementById('gbCons');
+  const gbDoubleRow = document.getElementById('gbDoubleRow');
+  const gbDouble = document.getElementById('gbDouble');
+  const gbTotal = document.getElementById('gbTotal');
+  const ovGoalLine = document.getElementById('ovGoalLine');
+  const ovDailyLine = document.getElementById('ovDailyLine');
+  const installRow = document.getElementById('installRow');
+  const btnInstall = document.getElementById('btnInstall');
+  const iosInstallHint = document.getElementById('iosInstallHint');
+  const btnDailyAd = document.getElementById('btnDailyAd');
+  const btnRevive = document.getElementById('btnRevive');
+  const btnDoubleGold = document.getElementById('btnDoubleGold');
+  const btnBonusAd = document.getElementById('btnBonusAd');
+
+  const adSession = { victories: 0, victoriesSinceAd: 0, lastInterstitialAt: -Infinity, interstitials: 0 };
+
+  function adsReady(kind) {
+    return typeof window.__ADS__ === 'object' && window.__ADS__ !== null
+      && typeof window.__ADS__.isReady === 'function' && window.__ADS__.isReady(kind);
+  }
+
+  function canShowInterstitial() {
+    if (!adsReady('interstitial')) return false;
+    if (adSession.victories < 2) return false; // first victory of a session: ad-free
+    if (adSession.victoriesSinceAd < 2) return false; // 1 per 2 stage clears
+    if (performance.now() - adSession.lastInterstitialAt < 120000) return false; // 120s gap
+    if (adSession.interstitials >= 4) return false; // max 4 per session
+    return true;
+  }
+
+  // While an ad is on screen the game loop is paused (update() skipped in
+  // frame()): the bonus-rush timer, vaults and enemies must not advance
+  // while the player is watching an ad — otherwise the +5s bonus-rush
+  // reward would land after the rush had already ended (timer max 5.0s,
+  // ad >= 5s). The flag is set around the provider promise, so it works
+  // for any provider that implements window.__ADS__, not just the stub.
+  let adShowing = false;
+
+  function maybeInterstitial(cb) {
+    if (!canShowInterstitial()) { cb(); return; }
+    adShowing = true;
+    window.__ADS__.showInterstitial({ placement: 'victory-next-stage' }).then((res) => {
+      adShowing = false;
+      if (res && res.shown) {
+        adSession.interstitials++;
+        adSession.lastInterstitialAt = performance.now();
+        adSession.victoriesSinceAd = 0;
+      }
+      cb();
+    }).catch(() => { adShowing = false; cb(); });
+  }
+
+  // Resolves true only when the user watched the ad to the end.
+  function offerRewarded(placement) {
+    if (!adsReady('rewarded')) return Promise.resolve(false);
+    adShowing = true;
+    return window.__ADS__.showRewarded({ placement })
+      .then((res) => { adShowing = false; return !!(res && res.completed); })
+      .catch(() => { adShowing = false; return false; });
+  }
+
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  // Daily attendance: first run of the day auto-banks +20G. Returns true
+  // only when the bonus was granted (so the toast fires once).
+  function grantDailyBonus() {
+    const today = todayKey();
+    if (meta.lastDaily === today) return false;
+    meta.lastDaily = today;
+    meta.wallet += 20;
+    saveMeta();
+    return true;
+  }
+
+  function updateDailyLine() {
+    if (state.mode !== 'title') { ovDailyLine.classList.remove('on'); return; }
+    ovDailyLine.textContent = meta.lastDaily === todayKey()
+      ? '✅ 오늘의 첫 출격 보너스 +20G 받음'
+      : '🎁 오늘의 첫 출격 +20G — 출격하면 자동 지급돼요';
+    ovDailyLine.classList.add('on');
+  }
+
+  function cheapestNextUpgrade() {
+    let best = null;
+    for (const def of UPGRADE_DEFS) {
+      const lv = meta.upgrades[def.key] || 0;
+      if (lv >= def.maxLv) continue;
+      const cost = upgradeCost(def);
+      if (!best || cost < best.cost) best = { def, lv, cost };
+    }
+    return best;
+  }
+
+  function updateGoalLine(victory) {
+    if (victory) {
+      const nextStage = state.stage + 1;
+      const name = BOSS_NAMES[(nextStage - 1) % 3];
+      ovGoalLine.textContent = `다음 목표: STAGE ${String(nextStage).padStart(2, '0')} 보스 ${name} (HP ${bossHpFor(nextStage).toLocaleString()})`;
+    } else {
+      const best = cheapestNextUpgrade();
+      if (best) {
+        const short = Math.max(0, best.cost - meta.wallet);
+        ovGoalLine.textContent = short > 0
+          ? `다음 강화까지 ${short.toLocaleString()}G: ${best.def.name} Lv.${best.lv} → Lv.${best.lv + 1}`
+          : `다음 강화 가능: ${best.def.name} Lv.${best.lv} → Lv.${best.lv + 1} (${best.cost.toLocaleString()}G)`;
+      } else {
+        ovGoalLine.textContent = '모든 강화 MAX 달성! 전설의 분대입니다!';
+      }
+    }
+    ovGoalLine.classList.add('on');
+  }
+
+  function refreshEndScreenAdButtons(victory) {
+    const progress = clamp(state.dist / STAGE_LENGTH, 0, 1);
+    // Revive: defeat only, death at >=30% progress, 1 per run.
+    const canRevive = !victory && !state.revivedThisRun && progress >= 0.30;
+    btnRevive.style.display = canRevive ? '' : 'none';
+    btnRevive.classList.remove('used');
+    if (canRevive) {
+      btnRevive.disabled = !adsReady('rewarded');
+      btnRevive.textContent = adsReady('rewarded') ? '📺 광고 보고 부활하기' : '📺 광고 준비 중';
+    }
+    // 2x gold: victory only, 1 per victory.
+    const canDouble = victory && !state.goldDoubled;
+    btnDoubleGold.style.display = canDouble ? '' : 'none';
+    btnDoubleGold.classList.remove('used');
+    if (canDouble) {
+      btnDoubleGold.disabled = !adsReady('rewarded');
+      btnDoubleGold.textContent = adsReady('rewarded') ? '📺 광고 보고 골드 2배' : '📺 광고 준비 중';
+    }
+  }
+
+  function reviveRun() {
+    // Run gold was already banked at defeat, so the fresh run starts from
+    // 0 contracts — otherwise the same gold would bank twice on the next
+    // end screen. Boss HP, distance and banked gold are untouched.
+    state.squad = Math.min(5, state.startSquad);
+    syncSquadBuddies();
+    state.hitInvuln = 3.0;
+    state.skillCd = 0;
+    state.gateStreak = 0;
+    state.contracts = 0;
+    state.goldKills = 0;
+    state.goldGates = 0;
+    state.goldVaults = 0;
+    state.goldConsolation = 0;
+    state.revivedThisRun = true;
+    state.mode = state.endWasBonus ? 'bonus' : 'playing';
+    overlay.classList.add('hidden');
+    btnRevive.classList.add('used');
+    pushToast('📺 부활! 3초 무적 — 다시 싸우세요!', 'good');
+    updateHUD();
+    syncHudVisibility();
+  }
+
+  function applyDoubleGold() {
+    // Run gold was already banked at victory; the reward adds the same
+    // amount again to the wallet (x2.0 total). Score is unaffected — it was
+    // already submitted on the victory screen.
+    const extra = state.contracts;
+    meta.wallet += extra;
+    state.goldDoubled = true;
+    saveMeta();
+    renderShop();
+    gbDouble.textContent = '+' + extra.toLocaleString() + 'G';
+    gbDoubleRow.style.display = '';
+    gbTotal.textContent = '+' + (state.contracts * 2).toLocaleString() + 'G';
+    stContracts.textContent = '+' + (state.contracts * 2).toLocaleString() + 'G';
+    btnDoubleGold.classList.add('used');
+    pushToast(`📺 광고 보상! 골드 2배 +${extra.toLocaleString()}G!`, 'gold');
+  }
+
+  function syncBonusAdButton() {
+    const show = state.mode === 'bonus' && !state.bonusAdUsed && state.vaults.length > 0;
+    btnBonusAd.classList.toggle('on', show);
+    if (show) {
+      btnBonusAd.disabled = !adsReady('rewarded');
+      btnBonusAd.textContent = adsReady('rewarded') ? '⏱ +5초 📺 광고 보기' : '⏱ 광고 준비 중';
+    }
+  }
+
+  function updateDailyAdButton() {
+    const today = todayKey();
+    const count = meta.adsDaily.date === today ? meta.adsDaily.count : 0;
+    const left = 3 - count;
+    btnDailyAd.style.display = state.mode === 'title' ? '' : 'none';
+    if (left <= 0) {
+      btnDailyAd.disabled = true;
+      btnDailyAd.textContent = '📺 오늘의 광고 보상 완료 (3/3)';
+    } else if (!adsReady('rewarded')) {
+      btnDailyAd.disabled = true;
+      btnDailyAd.textContent = '📺 광고 준비 중 (30G 받기)';
+    } else {
+      btnDailyAd.disabled = false;
+      btnDailyAd.textContent = `📺 광고 보고 30G 받기 (오늘 ${count}/3)`;
+    }
+  }
+
+  // --- PWA: install prompt + iOS hint -------------------------------------
+  let deferredInstallPrompt = null;
+  let installDone = false;
+  try { installDone = localStorage.getItem('tiny_squad_installed') === '1'; } catch (e) {}
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateInstallUI();
+  });
+  window.addEventListener('appinstalled', () => {
+    installDone = true;
+    try { localStorage.setItem('tiny_squad_installed', '1'); } catch (e) {}
+    deferredInstallPrompt = null;
+    updateInstallUI();
+  });
+  function isIOS() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+  }
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      || navigator.standalone === true;
+  }
+  function updateInstallUI() {
+    const onTitle = state.mode === 'title';
+    const showBtn = onTitle && !installDone && !isStandalone() && !!deferredInstallPrompt;
+    const showHint = onTitle && !installDone && !isStandalone() && !deferredInstallPrompt && isIOS();
+    installRow.classList.toggle('on', showBtn || showHint);
+    btnInstall.style.display = showBtn ? '' : 'none';
+    iosInstallHint.style.display = showHint ? '' : 'none';
+  }
+
+  // --- PWA: service worker (guarded, non-blocking) + offline toast --------
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+  if (navigator.onLine === false) {
+    setTimeout(() => pushToast('📶 오프라인 모드 — 저장된 진행으로 플레이할 수 있어요', ''), 600);
+  }
 
   function pushToast(text, cls = '') {
     // Cap simultaneous toasts at 2: newest replaces the oldest of the same
@@ -2083,6 +2599,7 @@
   function startBonusRush() {
     state.mode = 'bonus';
     state.bonusTimer = 5.0;
+    state.bonusAdUsed = false;
     state.boss = null;
     state.bossShots = [];
     state.enemies = [];
@@ -2098,7 +2615,7 @@
     pushToast('🎁 보너스 러시! 황금 금고를 부숴 골드를 챙기세요!', 'gold');
   }
 
-  function spawnContracts(x, z, count) {
+  function spawnContracts(x, z, count, src = 'kill') {
     if (count <= 0) return;
     const bonus = 1 + (meta.upgrades.gold || 0) * 0.15;
     for (let i = 0; i < count; i++) {
@@ -2113,6 +2630,7 @@
         age: 0,
         val: Math.max(1, Math.round((isGold ? 2 : 1) * bonus)),
         gold: isGold,
+        src,
       });
     }
   }
@@ -2366,6 +2884,13 @@
     ovDesc.innerHTML = '무턱대고 큰 숫자만 쫓으면 함정에 빠집니다!<br/><b>빨간 게이트를 집중 사격해 파란색으로 반전</b>시키고 강력한 보스를 격파하세요.';
     ovStats.style.display = 'none';
     ovScoreLine.style.display = 'none';
+    ovGoldBreakdown.classList.remove('on');
+    btnRevive.style.display = 'none';
+    btnDoubleGold.style.display = 'none';
+    updateGoalLine(false);
+    updateDailyLine();
+    updateDailyAdButton();
+    updateInstallUI();
     btnToTitle.style.display = 'none';
     btnStart.textContent = meta.stage > 1 ? `STAGE ${String(meta.stage).padStart(2, '0')} 이어서 출격!` : '출격 개시! (START)';
     renderShop();
@@ -2382,6 +2907,7 @@
     if (v.hp <= 0) {
       const gain = Math.round(v.bonusContracts * (1 + (meta.upgrades.gold || 0) * 0.15));
       state.contracts += gain;
+      state.goldVaults += gain;
       addBurst(v.x, v.z, '#ffd93b', 22);
       spawnConfetti(25);
       addPopup(v.x, v.z, `+${gain}G!`, '#ffd93b');
@@ -2432,6 +2958,15 @@
     state.combo = 0;
     state.comboT = 0;
     state.contracts = 0;
+    state.goldKills = 0;
+    state.goldGates = 0;
+    state.goldVaults = 0;
+    state.goldConsolation = 0;
+    state.revivedThisRun = false;
+    state.startSquad = 3 + (meta.upgrades.squad || 0);
+    state.goldDoubled = false;
+    state.bonusAdUsed = false;
+    state.endWasBonus = false;
     state.kills = 0;
     state.shake = 0;
     state.hitstop = 0;
@@ -2508,6 +3043,11 @@
 
   function showEndScreen(victory) {
     if (state.mode === 'victory' || state.mode === 'gameover') return;
+    state.endWasBonus = state.mode === 'bonus';
+    if (victory) {
+      adSession.victories++;
+      adSession.victoriesSinceAd++;
+    }
     state.mode = victory ? 'victory' : 'gameover';
     state.confetti = [];
     bossWrap.classList.remove('active');
@@ -2531,6 +3071,7 @@
 
     const consolation = victory ? 0 : Math.round((8 + Math.floor((state.dist / STAGE_LENGTH) * 12) + state.stage * 3) * (1 + (meta.upgrades.gold || 0) * 0.15));
     state.contracts += consolation;
+    state.goldConsolation = consolation;
     meta.wallet += state.contracts;
     if (victory) {
       meta.stage = Math.max(meta.stage, state.stage + 1);
@@ -2549,6 +3090,20 @@
     stPower.textContent = Math.round(stats.totalVolleyDmg).toLocaleString();
     stContracts.textContent = '+' + state.contracts.toLocaleString() + 'G';
     stKills.textContent = state.kills.toLocaleString();
+    // Gold breakdown (rows sum to the run total; consolation omitted on victory).
+    gbKills.textContent = '+' + state.goldKills.toLocaleString() + 'G';
+    gbGates.textContent = '+' + state.goldGates.toLocaleString() + 'G';
+    gbVaults.textContent = '+' + state.goldVaults.toLocaleString() + 'G';
+    gbCons.textContent = '+' + state.goldConsolation.toLocaleString() + 'G';
+    gbConsRow.style.display = victory ? 'none' : '';
+    gbDoubleRow.style.display = 'none';
+    gbTotal.textContent = '+' + state.contracts.toLocaleString() + 'G';
+    ovGoldBreakdown.classList.add('on');
+    updateGoalLine(victory);
+    ovDailyLine.classList.remove('on');
+    refreshEndScreenAdButtons(victory);
+    updateDailyAdButton(); // title-only button: hidden on end screens
+    updateInstallUI(); // install row is title-only too
     btnStart.textContent = victory ? `STAGE ${String(state.stage + 1).padStart(2, '0')} 출격!` : '강화 후 재도전!';
     ovScoreLine.textContent = victory ? `제출 점수: ${computeScore(victory).toLocaleString()}점` : '';
     ovScoreLine.style.display = victory ? 'block' : 'none';
@@ -2608,6 +3163,7 @@
       uiBonusTimer.textContent = Math.max(0, state.bonusTimer).toFixed(1) + '초';
       uiBonusBar.style.width = clamp((state.bonusTimer / 5.0) * 100, 0, 100) + '%';
     }
+    syncBonusAdButton();
   }
 
   /* =========================================================================
@@ -2653,11 +3209,82 @@
   btnStart.addEventListener('click', () => {
     sfx.init();
     if (state.mode === 'victory') {
-      state.stage++;
-      resetGame(true);
+      // Interstitial sits on the victory -> next-stage boundary only.
+      maybeInterstitial(() => {
+        state.stage++;
+        resetGame(true);
+      });
     } else {
+      // First run of the day: +20G attendance bonus, auto-banked.
+      if (state.mode === 'title' && grantDailyBonus()) {
+        pushToast('🎁 오늘의 첫 출격 +20G!', 'gold');
+      }
       resetGame(false);
     }
+  });
+  btnRevive.addEventListener('click', () => {
+    sfx.init();
+    if (btnRevive.disabled || state.revivedThisRun) return;
+    btnRevive.disabled = true;
+    offerRewarded('revive').then((done) => {
+      if (done) reviveRun();
+      else {
+        pushToast('광고를 끝까지 봐야 부활해요', 'bad');
+        refreshEndScreenAdButtons(false);
+      }
+    });
+  });
+  btnDoubleGold.addEventListener('click', () => {
+    sfx.init();
+    if (btnDoubleGold.disabled || state.goldDoubled) return;
+    btnDoubleGold.disabled = true;
+    offerRewarded('double-gold').then((done) => {
+      if (done) applyDoubleGold();
+      else {
+        pushToast('광고를 끝까지 봐야 2배 보상을 받아요', 'bad');
+        refreshEndScreenAdButtons(true);
+      }
+    });
+  });
+  btnBonusAd.addEventListener('click', () => {
+    sfx.init();
+    if (btnBonusAd.disabled || state.bonusAdUsed) return;
+    btnBonusAd.disabled = true;
+    offerRewarded('bonus-time').then((done) => {
+      if (done) {
+        state.bonusTimer = Math.min(10, state.bonusTimer + 5.0);
+        state.bonusAdUsed = true;
+        pushToast('⏱ 보너스 러시 +5초!', 'gold');
+        syncBonusAdButton();
+      } else {
+        btnBonusAd.disabled = false;
+      }
+    });
+  });
+  btnDailyAd.addEventListener('click', () => {
+    sfx.init();
+    if (btnDailyAd.disabled) return;
+    btnDailyAd.disabled = true;
+    offerRewarded('daily-gold').then((done) => {
+      if (done) {
+        const today = todayKey();
+        if (meta.adsDaily.date !== today) meta.adsDaily = { date: today, count: 0 };
+        meta.adsDaily.count = Math.min(3, meta.adsDaily.count + 1);
+        meta.wallet += 30;
+        saveMeta();
+        renderShop();
+        pushToast('📺 광고 보상 +30G!', 'gold');
+      }
+      updateDailyAdButton();
+    });
+  });
+  btnInstall.addEventListener('click', () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(() => {
+      deferredInstallPrompt = null;
+      updateInstallUI();
+    }).catch(() => {});
   });
   btnRestart.addEventListener('click', () => {
     sfx.init();
@@ -2690,6 +3317,8 @@
     meta.stage = 1;
     meta.wallet = 0;
     meta.upgrades = { squad: 0, power: 0, rate: 0, gold: 0, drone: 0, heavy: 0 };
+    meta.lastDaily = '';
+    meta.adsDaily = { date: '', count: 0 };
     try {
       localStorage.removeItem('silent_executor_save_v2');
       localStorage.removeItem('tiny_squad_save_v3');
@@ -2728,6 +3357,10 @@
   renderShop();
   updateHUD();
   syncHudVisibility();
+  updateGoalLine(false);
+  updateDailyLine();
+  updateDailyAdButton();
+  updateInstallUI();
 
   if (window.Neoburi) {
     applySaveData(window.Neoburi.loadLocal('default', 'silent-executor'));
@@ -2736,7 +3369,7 @@
       position: 'bottom-right',
       onSaveReset: () => resetLocalMetaState(),
     }).then(() => window.Neoburi.load('default', 'silent-executor')).then((d) => {
-      if (d && d.ver !== 3) {
+      if (d && d.ver !== 3 && d.ver !== 4) {
         window.Neoburi.clearSave('default', 'silent-executor');
       } else if (d) {
         applySaveData(d);
@@ -3079,6 +3712,7 @@
           if (state.gateStreak >= 3) {
             state.gateStreak = 0;
             state.contracts += 5;
+            state.goldGates += 5;
             addPopup(state.playerX, 1.5, '게이트 3연속! +5G', '#ffd93b');
             pushToast('게이트 3연속! +5G', 'gold');
           }
@@ -3498,6 +4132,7 @@
         p.yOff += (22 - p.yOff) * pull;
         if (Math.hypot(p.x - state.playerX, p.z - 1.6) < 0.9 || p.age > 1.2) {
           state.contracts += p.val;
+          state.goldKills += p.val;
           sfx.playCollect();
           state.papers.splice(i, 1);
         }
@@ -3955,7 +4590,7 @@
       state.hitstop = Math.max(0, state.hitstop - rawDt);
       dt = 0;
     }
-    if (state.mode !== 'paused') update(dt);
+    if (state.mode !== 'paused' && !adShowing) update(dt);
     render();
     requestAnimationFrame(frame);
   }
