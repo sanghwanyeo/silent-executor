@@ -33,9 +33,10 @@
   .hud {
     position: fixed; inset: 0; pointer-events: none;
     display: flex; flex-direction: column; justify-content: space-between;
-    padding: max(12px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
     z-index: 10;
   }
+  .hud.hidden-when-overlay { visibility: hidden; }
   .hud-top {
     display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
     flex-wrap: wrap;
@@ -48,7 +49,7 @@
     border: 3px solid var(--line);
     box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
     padding: 4px 10px; border-radius: 14px;
-    display: flex; flex-direction: column; min-width: 72px;
+    display: flex; flex-direction: column; min-width: 78px;
   }
   .pill .lbl {
     font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0.02em;
@@ -60,6 +61,11 @@
   .val.blue { color: #2474e5; }
   .val.gold { color: #d98200; }
   .val.red { color: #e03a4b; }
+  .pill.danger { border-color: #e03a4b; animation: dangerPulse 0.8s ease-in-out infinite alternate; }
+  @keyframes dangerPulse {
+    from { box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35); }
+    to { box-shadow: 0 4px 0 rgba(224, 58, 75, 0.55); transform: translateY(-1px); }
+  }
 
   .center-bars {
     flex: 1; min-width: 140px; max-width: 300px;
@@ -81,11 +87,11 @@
   }
   .bar-fill {
     height: 100%; width: 0%;
-    background: linear-gradient(90deg, #5fd068, #ffc93c);
+    background: #5fd068;
     transition: width 0.08s linear;
   }
   .bar-fill.fever {
-    background: linear-gradient(90deg, #ff9f43, #ff5d8f, #ffd93b);
+    background: #ff9f43;
   }
 
   .hud-actions {
@@ -94,18 +100,22 @@
   .icon-btn {
     background: var(--cream); border: 3px solid var(--line);
     box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
-    color: var(--ink); padding: 7px 11px; border-radius: 12px;
+    color: var(--ink); padding: 7px 10px; border-radius: 12px;
+    min-width: 44px; min-height: 44px;
+    display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; font-size: 12px; font-weight: 900;
     transition: transform 0.08s;
   }
   .icon-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(74, 52, 40, 0.35); }
+  .icon-btn:disabled { opacity: 0.45; cursor: default; }
+  .icon-btn:disabled:active { transform: none; box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35); }
 
   .hud-top-stack {
     display: flex; flex-direction: column; gap: 6px;
   }
   .hud-bottom-stack {
     display: flex; flex-direction: column; align-items: center; gap: 6px;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+    padding-bottom: 0;
   }
 
   .boss-bar-wrap {
@@ -118,7 +128,7 @@
   }
   .boss-bar-wrap.active { display: block; }
   .boss-head {
-    display: flex; justify-content: space-between; font-size: 13px; font-weight: 900;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; font-size: 13px; font-weight: 900;
     color: #d62839; margin-bottom: 5px;
   }
   .boss-track {
@@ -127,41 +137,67 @@
   }
   .boss-fill {
     height: 100%; width: 100%;
-    background: linear-gradient(90deg, #ff5d6c, #ff9f43);
+    background: #ff5d6c;
     transition: width 0.06s linear;
   }
   .boss-track { position: relative; }
   .boss-exec-zone {
-    position: absolute; top: 0; right: 0; bottom: 0; width: 25%;
-    background: rgba(255, 217, 59, 0.55);
-    border-left: 2px solid #ffd93b;
+    position: absolute; top: 0; right: 0; bottom: 0; width: 30%;
+    background: #ffd93b;
+    border-left: 3px solid var(--line);
     display: none; pointer-events: none;
+    align-items: center; justify-content: center;
   }
-  .boss-exec-zone.on { display: block; }
+  .boss-exec-zone.on { display: flex; }
+  .boss-exec-zone span {
+    font-size: 10px; font-weight: 900; color: #3c2a21;
+    white-space: nowrap; line-height: 1;
+  }
   .boss-exec-badge {
     background: #ffd93b; color: #3c2a21;
     border: 2px solid var(--line); border-radius: 99px;
-    padding: 1px 8px; font-size: 11px; font-weight: 900;
+    padding: 2px 10px; font-size: 12px; font-weight: 900;
+  }
+  .boss-exec-badge.pulsing { animation: execPulse 0.55s ease-in-out infinite alternate; }
+  @keyframes execPulse {
+    from { transform: scale(1); box-shadow: 0 0 0 rgba(255, 217, 59, 0); }
+    to { transform: scale(1.12); box-shadow: 0 0 10px rgba(255, 217, 59, 0.9); }
   }
 
   /* Active skill button: right-bottom thumb zone, above the bottom stack */
   .skill-btn {
     position: fixed;
     right: 14px;
-    bottom: calc(88px + env(safe-area-inset-bottom));
-    width: 60px; height: 60px; min-width: 44px; min-height: 44px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    width: 72px; height: 72px; min-width: 44px; min-height: 44px;
     border-radius: 50%;
     background: #ffd93b; color: var(--ink);
     border: 3px solid var(--line);
     box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
     font-size: 12px; font-weight: 900; line-height: 1.15;
+    white-space: nowrap; word-break: keep-all;
     cursor: pointer; pointer-events: auto; z-index: 14;
     display: none; align-items: center; justify-content: center; text-align: center;
     padding: 4px;
   }
   .skill-btn.active { display: flex; }
   .skill-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(74, 52, 40, 0.35); }
-  .skill-btn.cooling { background: #e8d5b2; color: var(--muted); font-size: 20px; }
+  .skill-btn.cooling { background: #e8d5b2; color: var(--muted); }
+  .skill-btn .skill-label { font-size: 12px; font-weight: 900; line-height: 1.15; white-space: nowrap; word-break: keep-all; }
+  .skill-cd-badge {
+    position: absolute; top: -7px; right: -7px;
+    min-width: 24px; height: 24px; padding: 0 5px;
+    display: none; align-items: center; justify-content: center;
+    background: #ffd93b; color: var(--ink);
+    border: 2.5px solid var(--line); border-radius: 99px;
+    font-size: 12px; font-weight: 900; line-height: 1;
+  }
+  .skill-btn.cooling .skill-cd-badge { display: inline-flex; }
+  .skill-btn.shake { animation: btnShake 0.2s ease-in-out; }
+  @keyframes btnShake {
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
 
   .weapon-badge {
     background: var(--cream); border: 3px solid var(--line);
@@ -174,19 +210,22 @@
   .weapon-badge.active { display: inline-flex; align-items: center; gap: 6px; }
 
   .toast-feed {
-    position: relative; align-self: center; height: 0; overflow: visible;
+    position: relative; align-self: center; min-height: 30px; overflow: visible;
     display: flex; flex-direction: column; align-items: center; gap: 6px;
     pointer-events: none; z-index: 15;
   }
+  .toast-feed.boss-fight .toast { opacity: 0.9; }
   .toast {
     background: var(--cream); border: 3px solid var(--line);
     box-shadow: 0 4px 0 rgba(74, 52, 40, 0.35);
     color: var(--ink); padding: 6px 16px; border-radius: 99px;
     font-size: 14px; font-weight: 900;
     animation: toastPop 1.05s cubic-bezier(.22,1,.36,1) forwards;
-    white-space: nowrap;
+    max-width: calc(100vw - 28px);
+    white-space: normal; text-align: center; line-height: 1.35;
+    word-break: keep-all; overflow-wrap: break-word;
   }
-  .toast.good { background: #e2f7e4; color: #1f7a32; }
+  .toast.good { background: #e6f4dc; color: #1f7a32; }
   .toast.bad { background: #ffe3e6; color: #c92032; }
   .toast.gold { background: #fff3c4; color: #b56500; }
   @keyframes toastPop {
@@ -199,17 +238,18 @@
   .hud-bottom {
     display: flex; justify-content: center; align-items: center; text-align: center;
     font-size: 12px; font-weight: 800; color: var(--cream);
-    line-height: 1.5; padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    line-height: 1.5; padding-bottom: 0;
     word-break: keep-all; overflow-wrap: break-word;
     text-shadow: 0 2px 0 var(--line), 1px 0 0 var(--line), -1px 0 0 var(--line), 0 -1px 0 var(--line);
+    transition: opacity 0.6s ease;
   }
+  .hud-bottom.faded { opacity: 0; }
 
   /* Overlay Screens */
   .overlay {
     position: fixed; inset: 0; z-index: 25;
     display: flex; align-items: center; justify-content: center;
-    background: rgba(45, 32, 48, 0.52);
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    background: rgba(45, 32, 48, 0.6);
     transition: opacity 0.22s ease;
     padding: 14px;
   }
@@ -262,7 +302,7 @@
   }
   .reset-btn {
     background: #fff3f4; border: 2px solid #d62839; color: #c92032;
-    padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 900;
+    min-height: 44px; padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 900;
     cursor: pointer; pointer-events: auto; line-height: 1.3;
     transition: transform 0.08s, background 0.12s;
   }
@@ -280,17 +320,18 @@
     transition: transform 0.08s;
   }
   .up-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(74, 52, 40, 0.3); }
-  .up-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .up-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+  .up-btn:disabled { opacity: 0.62; cursor: not-allowed; }
+  .up-btn:disabled .up-cost { color: #9a8a7a; }
+  .up-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2px 6px; width: 100%; }
   .up-name { font-size: 12px; font-weight: 900; color: var(--ink); word-break: keep-all; }
   .up-lv { font-size: 10px; font-weight: 900; background: #e2f1ff; color: #1e64c8; padding: 1px 6px; border-radius: 99px; border: 1.5px solid var(--line); }
-  .up-desc { font-size: 10.5px; font-weight: 700; color: #7a5c47; line-height: 1.25; word-break: keep-all; }
+  .up-desc { font-size: 10.5px; font-weight: 700; color: #7a5c47; line-height: 1.25; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 26px; }
   .up-cost { font-size: 11px; font-weight: 800; color: #c47400; margin-top: 2px; }
 
   .primary-btn {
     width: 100%; padding: 14px 18px;
     border: 3px solid var(--line); border-radius: 16px;
-    background: linear-gradient(180deg, #6fe37b, #45b854);
+    background: #45b854;
     box-shadow: 0 5px 0 var(--line);
     color: #fff; font-size: 16px; font-weight: 900; letter-spacing: 0.02em;
     text-shadow: 0 2px 0 rgba(74, 52, 40, 0.55);
@@ -298,17 +339,64 @@
   }
   .primary-btn:hover { filter: brightness(1.05); }
   .primary-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--line); }
+  .secondary-btn {
+    width: 100%; margin-top: 10px; padding: 10px 14px;
+    border: 2.5px solid var(--line); border-radius: 14px;
+    background: var(--cream); color: var(--muted);
+    font-size: 13px; font-weight: 900; cursor: pointer;
+  }
+  .secondary-btn:active { transform: translateY(2px); }
+  .score-line {
+    font-size: 14px; font-weight: 900; color: var(--ink);
+    margin: -6px 0 14px;
+  }
+  .pause-summary {
+    font-size: 14px; font-weight: 800; color: var(--ink);
+    background: #fffdf8; border: 2.5px solid var(--line);
+    border-radius: 12px; padding: 10px; margin-bottom: 14px;
+  }
+  .pause-actions { display: flex; flex-direction: column; }
+  .pause-actions .secondary-btn { margin-top: 8px; }
+  .mute-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 900; color: var(--ink);
+    background: #f6e7c8; border: 2.5px solid var(--line);
+    border-radius: 12px; padding: 8px 12px; margin-top: 12px;
+  }
+  .mute-row .icon-btn { min-width: 44px; min-height: 44px; }
+
+  /* 390px-class phones: stable two-row top — survival pills + actions on
+     row 1, objective bars on a full-width row 2, so the boss bar appearing
+     never shifts the layout. */
+  @media (max-width: 520px) {
+    .hud-top { flex-wrap: wrap; }
+    .stat-cluster { gap: 5px; }
+    .pill { min-width: 62px; padding: 3px 8px; }
+    .pill .val { font-size: 15px; }
+    .center-bars { order: 3; flex: 1 1 100%; max-width: none; min-width: 0; }
+    .boss-head { font-size: 12px; }
+    .skill-btn { right: 12px; }
+    .card { padding: 18px 14px; }
+  }
+  /* Short landscape phones: compress the top stack, hide the bottom hint. */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .hud { padding-top: max(8px, env(safe-area-inset-top)); }
+    .pill { padding: 2px 8px; }
+    .bar-box { padding: 3px 8px; }
+    .toast-feed { min-height: 0; }
+    .hud-bottom { display: none; }
+  }
 </style>
 <script src="/neoburi-sdk.js"></script>
 </head>
 <body>
 <canvas id="game"></canvas>
 
-<div class="hud">
+<div class="hud hidden-when-overlay" id="hud">
   <div class="hud-top-stack">
     <div class="hud-top">
       <div class="stat-cluster">
-        <div class="pill">
+        <div class="pill" id="pillSquad">
           <span class="lbl">분대원</span>
           <span class="val blue" id="uiSquad">3</span>
         </div>
@@ -337,11 +425,19 @@
           </div>
           <div class="bar-track" style="height:7px;"><div class="bar-fill fever" id="uiFever"></div></div>
         </div>
+        <div class="bar-box" id="bonusTimerBox" style="display:none; padding:4px 10px;">
+          <div class="bar-head" style="margin-bottom:3px;">
+            <span>보너스 러시</span>
+            <span id="uiBonusTimer">5.0초</span>
+          </div>
+          <div class="bar-track" style="height:7px;"><div class="bar-fill" id="uiBonusBar" style="background:#ffc93c;"></div></div>
+        </div>
       </div>
 
       <div class="hud-actions">
-        <button class="icon-btn" id="btnMute">🔊 ON</button>
-        <button class="icon-btn" id="btnRestart">↻</button>
+        <button class="icon-btn" id="btnMute" type="button">소리 ON</button>
+        <button class="icon-btn" id="btnPause" type="button" aria-label="일시정지 (Esc 또는 P)">II</button>
+        <button class="icon-btn" id="btnRestart" type="button" aria-label="처음부터 다시하기">↻</button>
       </div>
     </div>
 
@@ -350,7 +446,7 @@
         <span id="bossName">👑 스테이지 보스</span>
         <span><span class="boss-exec-badge" id="bossExecBadge" style="display:none;">처형 가능</span> <span id="bossHpTxt">100%</span></span>
       </div>
-      <div class="boss-track"><div class="boss-fill" id="bossFill"></div><div class="boss-exec-zone" id="bossExecZone"></div></div>
+      <div class="boss-track"><div class="boss-fill" id="bossFill"></div><div class="boss-exec-zone" id="bossExecZone"><span>처형</span></div></div>
     </div>
 
     <div class="toast-feed" id="toastFeed"></div>
@@ -358,12 +454,12 @@
 
   <div class="hud-bottom-stack">
     <div class="weapon-badge" id="weaponBadge">⚡ 기본 블래스터</div>
-    <div class="hud-bottom">
-      좌우 드래그 · A/D · ←/→ — 함정을 피하고 빨간 게이트를 쏴서 반전시키세요!
+    <div class="hud-bottom" id="hudHint">
+      좌우 드래그 · A/D · ←/→ — 함정을 피하고 빨간 게이트를 쏴서 반전! 보스 HP 30% 이하에서 집행 선고!
     </div>
   </div>
 
-  <button class="skill-btn" id="btnSkill" type="button" aria-label="집행 선고 스킬 (스페이스바)">집행 선고</button>
+  <button class="skill-btn" id="btnSkill" type="button" aria-label="집행 선고 스킬 (스페이스바)"><span class="skill-label">집행 선고</span><span class="skill-cd-badge" id="skillCdBadge">6</span></button>
 </div>
 
 <div class="overlay" id="overlay">
@@ -375,10 +471,11 @@
       <b>빨간 게이트를 집중 사격해 파란색으로 반전</b>시키고 강력한 보스를 격파하세요.
     </p>
     <div class="summary-grid" id="ovStats" style="display:none;">
-      <div class="sum-box"><div class="k">최종 전투력</div><div class="v" id="stPower">0</div></div>
+      <div class="sum-box"><div class="k">최종 화력</div><div class="v" id="stPower">0</div></div>
       <div class="sum-box"><div class="k">획득 골드</div><div class="v" id="stContracts">0</div></div>
       <div class="sum-box"><div class="k">처치 수</div><div class="v" id="stKills">0</div></div>
     </div>
+    <div class="score-line" id="ovScoreLine" style="display:none;"></div>
 
     <div class="shop-wrap">
       <div class="shop-head">
@@ -392,6 +489,25 @@
     </div>
 
     <button class="primary-btn" id="btnStart">출격 개시! (START)</button>
+    <button class="secondary-btn" id="btnToTitle" type="button" style="display:none;">타이틀로 돌아가기</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pauseOverlay">
+  <div class="card">
+    <div class="badge">PAUSED · 일시정지</div>
+    <h1>잠시 쉬는 중</h1>
+    <p>진행 상황은 그대로 멈춰 있습니다.<br/>계속하려면 아래 버튼을 누르세요.</p>
+    <div class="pause-summary" id="pauseSummary"></div>
+    <div class="pause-actions">
+      <button class="primary-btn" id="btnResume" type="button">계속하기</button>
+      <button class="secondary-btn" id="btnPauseRestart" type="button">처음부터 다시하기</button>
+      <button class="secondary-btn" id="btnPauseTitle" type="button">타이틀로</button>
+    </div>
+    <div class="mute-row">
+      <span>사운드</span>
+      <button class="icon-btn" id="btnPauseMute" type="button">소리 ON</button>
+    </div>
   </div>
 </div>
 
@@ -902,12 +1018,22 @@
     ctx.scale(sq, 2 - sq);
 
     if (frozen) {
-      ellip(0, -20 * s, 21 * s, 20 * s, '#2b2530', lw, '#ffffff');
-      ctx.fillStyle = '#ffffff';
+      // Execute flash (§9 addendum 3): gold burst + fading text. The old
+      // solid black disc read as a lingering afterimage at screen center.
+      const k = clamp(e.frozen / 0.22, 0, 1);
+      const burstR = (1 - k) * 26 * s + 10 * s;
+      ctx.globalAlpha = k;
+      circ(0, -20 * s, burstR, 'rgba(255, 217, 59, 0.5)', 0);
+      circ(0, -20 * s, burstR * 0.55, 'rgba(255, 243, 168, 0.75)', 0);
       ctx.font = `900 ${Math.max(10, Math.round(13 * s))}px Pretendard, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.lineWidth = Math.max(2, 3 * s);
+      ctx.strokeStyle = '#3c2a21';
+      ctx.strokeText('집행!', 0, -20 * s);
+      ctx.fillStyle = '#ffd93b';
       ctx.fillText('집행!', 0, -20 * s);
+      ctx.globalAlpha = 1;
       ctx.restore();
       return;
     }
@@ -1004,12 +1130,22 @@
     ctx.translate(0, -bob);
 
     if (frozen) {
-      ellip(0, -34 * s, 36 * s, 38 * s, '#231c29', lw, '#ffffff');
-      ctx.fillStyle = '#ffd93b';
+      // Boss execute flash (§9 addendum 3): gold burst + fading text,
+      // no solid black disc.
+      const k = clamp(b.frozen / 0.65, 0, 1);
+      const burstR = (1 - k) * 44 * s + 16 * s;
+      ctx.globalAlpha = k;
+      circ(0, -34 * s, burstR, 'rgba(255, 217, 59, 0.5)', 0);
+      circ(0, -34 * s, burstR * 0.6, 'rgba(255, 243, 168, 0.75)', 0);
       ctx.font = `900 ${Math.round(18 * s)}px Pretendard, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.lineWidth = Math.max(2, 4 * s);
+      ctx.strokeStyle = '#3c2a21';
+      ctx.strokeText('보스 격파!', 0, -34 * s);
+      ctx.fillStyle = '#ffd93b';
       ctx.fillText('보스 격파!', 0, -34 * s);
+      ctx.globalAlpha = 1;
       ctx.restore();
       return;
     }
@@ -1369,7 +1505,7 @@
   const STAGE_LENGTH = 360;
   const MAX_VIS_SQUAD = 30;
   const state = {
-    mode: 'title', // title | playing | bonus | victory | gameover
+    mode: 'title', // title | playing | bonus | victory | gameover | paused
     stage: 1,
     time: 0,
     dist: 0,
@@ -1423,6 +1559,7 @@
     casualties: [],
     confetti: [],
     boss: null,
+    deathCause: '',
   };
 
   // DOM refs
@@ -1455,8 +1592,29 @@
   const shopWallet = document.getElementById('shopWallet');
   const shopGrid = document.getElementById('shopGrid');
   const btnStart = document.getElementById('btnStart');
+  const hud = document.getElementById('hud');
+  const pillSquad = document.getElementById('pillSquad');
+  const hudHint = document.getElementById('hudHint');
+  const bonusTimerBox = document.getElementById('bonusTimerBox');
+  const uiBonusTimer = document.getElementById('uiBonusTimer');
+  const uiBonusBar = document.getElementById('uiBonusBar');
+  const skillCdBadge = document.getElementById('skillCdBadge');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const pauseSummary = document.getElementById('pauseSummary');
+  const ovScoreLine = document.getElementById('ovScoreLine');
+  const btnToTitle = document.getElementById('btnToTitle');
+  const btnPause = document.getElementById('btnPause');
+  const btnRestart = document.getElementById('btnRestart');
+  const btnMute = document.getElementById('btnMute');
 
   function pushToast(text, cls = '') {
+    // Cap simultaneous toasts at 2: newest replaces the oldest of the same
+    // class, then the oldest overall is dropped.
+    if (cls) {
+      const same = [...toastFeed.children].filter((c) => c.classList.contains(cls));
+      if (same.length > 0) same[0].remove();
+    }
+    while (toastFeed.children.length >= 2) toastFeed.firstChild.remove();
     const el = document.createElement('div');
     el.className = 'toast ' + cls;
     el.textContent = text;
@@ -1590,7 +1748,8 @@
     sfx.triggerPopCascade(Math.min(delta, 7), true);
   }
 
-  function applySquadLoss(loss) {
+  function applySquadLoss(loss, cause) {
+    if (cause) state.deathCause = cause;
     const actual = Math.min(state.squad, Math.max(1, loss));
     state.squad = Math.max(0, state.squad - actual);
     syncSquadBuddies();
@@ -1608,7 +1767,7 @@
   }
 
   function renderShop() {
-    shopWallet.textContent = `🪙 보유: ${meta.wallet.toLocaleString()}G`;
+    shopWallet.textContent = `🪙 ${meta.wallet.toLocaleString()}G`;
     shopGrid.innerHTML = '';
     for (const def of UPGRADE_DEFS) {
       const lv = meta.upgrades[def.key] || 0;
@@ -1617,13 +1776,14 @@
       const btn = document.createElement('button');
       btn.className = 'up-btn';
       btn.disabled = maxed || meta.wallet < cost;
+      btn.setAttribute('aria-disabled', btn.disabled ? 'true' : 'false');
       btn.innerHTML = `
         <div class="up-top">
           <span class="up-name">${def.name}</span>
           <span class="up-lv">Lv.${lv}/${def.maxLv}</span>
         </div>
         <div class="up-desc">${def.descFn(lv)}</div>
-        <div class="up-cost">${maxed ? 'MAX 달성' : `🪙 ${cost.toLocaleString()}G`}</div>
+        <div class="up-cost">${maxed ? 'MAX 달성' : (meta.wallet < cost ? `🪙 ${cost.toLocaleString()}G · 골드 부족` : `🪙 ${cost.toLocaleString()}G`)}</div>
       `;
       btn.addEventListener('click', () => {
         sfx.init();
@@ -2068,8 +2228,10 @@
     // Active skill "집행 선고": Space / on-screen button, 6s cooldown.
     // Piercing volley down the player's lane: volley damage x3, non-boss
     // enemies at <=30% HP are executed instantly, boss takes 2x inside its
-    // <=25% HP execute zone. A successful execution triggers 60ms hitstop.
+    // <=30% HP execute zone (unified with the in-world '처형' label).
+    // A successful execution triggers 60ms hitstop.
     if (state.mode !== 'playing' && state.mode !== 'bonus') return false;
+    if (performance.now() < resumeGraceUntil) return false;
     if (state.skillCd > 0) return false;
     const stats = getCombatStats();
     const baseDmg = stats.totalVolleyDmg * 3;
@@ -2096,7 +2258,7 @@
       }
     }
     if (state.boss && state.boss.frozen <= 0 && Math.abs(state.boss.x - state.playerX) <= 2.5) {
-      const inExecZone = state.boss.hp <= state.boss.maxHp * 0.25;
+      const inExecZone = state.boss.hp <= state.boss.maxHp * 0.30;
       const wasAlive = state.boss.hp > 0;
       damageBoss(baseDmg * (inExecZone ? 2 : 1));
       if (wasAlive && state.boss && state.boss.hp <= 0) executed = true;
@@ -2115,7 +2277,101 @@
     skillBtn.classList.toggle('active', active);
     const cooling = state.skillCd > 0;
     skillBtn.classList.toggle('cooling', cooling);
-    skillBtn.textContent = cooling ? String(Math.ceil(state.skillCd)) : '집행 선고';
+    skillBtn.setAttribute('aria-disabled', cooling ? 'true' : 'false');
+    if (skillCdBadge) skillCdBadge.textContent = String(Math.ceil(state.skillCd));
+  }
+
+  // Throttled "not ready yet" feedback for presses during the cooldown.
+  let lastCdFeedback = 0;
+  function skillCooldownFeedback() {
+    if ((state.mode !== 'playing' && state.mode !== 'bonus') || state.skillCd <= 0) return;
+    skillBtn.classList.remove('shake');
+    void skillBtn.offsetWidth;
+    skillBtn.classList.add('shake');
+    const now = performance.now();
+    if (now - lastCdFeedback > 1000) {
+      lastCdFeedback = now;
+      pushToast(`쿨타임 ${Math.ceil(state.skillCd)}초 남음`, '');
+    }
+  }
+
+  // ---------- Pause state ----------
+  // 'paused' freezes update() (frame() skips it; render() keeps drawing the
+  // frozen frame behind the pause overlay). Skill cooldown, bonus timer,
+  // boss and steering all stay put; Space cannot fire the skill while paused.
+  let modeBeforePause = 'playing';
+  let resumeGraceUntil = 0;
+
+  function syncHudVisibility() {
+    const overlayShown = !overlay.classList.contains('hidden') || !pauseOverlay.classList.contains('hidden');
+    hud.classList.toggle('hidden-when-overlay', overlayShown);
+  }
+
+  function updatePauseButton() {
+    if (!btnPause) return;
+    const active = state.mode === 'playing' || state.mode === 'bonus';
+    btnPause.style.display = active ? '' : 'none';
+  }
+
+  function syncMuteLabels() {
+    const label = sfx.muted ? '소리 OFF' : '소리 ON';
+    btnMute.textContent = label;
+    const pm = document.getElementById('btnPauseMute');
+    if (pm) pm.textContent = label;
+  }
+
+  function updateRunButtons() {
+    const runActive = state.mode === 'playing' || state.mode === 'bonus' || state.mode === 'paused';
+    btnRestart.disabled = !runActive;
+    btnMute.disabled = !runActive;
+    syncMuteLabels();
+  }
+
+  function pauseGame() {
+    if (state.mode !== 'playing' && state.mode !== 'bonus') return;
+    modeBeforePause = state.mode;
+    state.mode = 'paused';
+    const pct = clamp(Math.round((state.dist / STAGE_LENGTH) * 100), 0, 100);
+    pauseSummary.textContent = `STAGE ${String(state.stage).padStart(2, '0')} · ${pct}% · 분대원 ${state.squad}명 · 골드 ${state.contracts.toLocaleString()}G`;
+    pauseOverlay.classList.remove('hidden');
+    updateSkillButton();
+    updatePauseButton();
+    updateRunButtons();
+    syncHudVisibility();
+  }
+
+  function resumeGame() {
+    if (state.mode !== 'paused') return;
+    state.mode = modeBeforePause;
+    pauseOverlay.classList.add('hidden');
+    // 0.5s input grace so an accidental Space does not instantly fire.
+    resumeGraceUntil = performance.now() + 500;
+    updateSkillButton();
+    updatePauseButton();
+    updateRunButtons();
+    syncHudVisibility();
+  }
+
+  function togglePause() {
+    if (state.mode === 'paused') resumeGame();
+    else pauseGame();
+  }
+
+  function goTitle() {
+    pauseOverlay.classList.add('hidden');
+    state.mode = 'title';
+    state.stage = meta.stage;
+    ovBadge.textContent = 'TINY SQUAD RUSH · GATE RUNNER';
+    ovTitle.textContent = '꼬마 집행대';
+    ovDesc.innerHTML = '무턱대고 큰 숫자만 쫓으면 함정에 빠집니다!<br/><b>빨간 게이트를 집중 사격해 파란색으로 반전</b>시키고 강력한 보스를 격파하세요.';
+    ovStats.style.display = 'none';
+    ovScoreLine.style.display = 'none';
+    btnToTitle.style.display = 'none';
+    btnStart.textContent = meta.stage > 1 ? `STAGE ${String(meta.stage).padStart(2, '0')} 이어서 출격!` : '출격 개시! (START)';
+    renderShop();
+    overlay.classList.remove('hidden');
+    updateHUD();
+    syncHudVisibility();
   }
 
   function damageVault(idx, dmg) {
@@ -2184,6 +2440,7 @@
     state.gateStreak = 0;
     state.hitInvuln = 0;
     state.bonusTimer = 0;
+    state.deathCause = '';
     state.droneT = 0.2;
     state.heavyT = 0.8;
 
@@ -2236,6 +2493,7 @@
     state.mode = 'playing';
     overlay.classList.add('hidden');
     updateHUD();
+    syncHudVisibility();
   }
 
   function computeScore(victory) {
@@ -2251,6 +2509,7 @@
   function showEndScreen(victory) {
     if (state.mode === 'victory' || state.mode === 'gameover') return;
     state.mode = victory ? 'victory' : 'gameover';
+    state.confetti = [];
     bossWrap.classList.remove('active');
     weaponBadge.classList.remove('active');
 
@@ -2282,15 +2541,20 @@
     const stats = getCombatStats();
     ovBadge.textContent = victory ? `STAGE ${String(state.stage).padStart(2, '0')} CLEAR!` : 'MISSION FAILED';
     ovTitle.textContent = victory ? '🎉 작전 성공!' : '💦 분대 전멸...';
+    const reachedPct = clamp(Math.round((state.dist / STAGE_LENGTH) * 100), 0, 100);
     ovDesc.innerHTML = victory
       ? '보스와 황금 금고까지 돌파했습니다!<br/>획득한 골드로 분대 전투력과 지원 병기를 업그레이드하세요.'
-      : `함정과 마이너스 게이트를 피해 전력을 보존하세요!<br/>위로 보상 <b>+${consolation}G</b> 지급 — 아래 상점에서 강화 후 재도전하세요.`;
+      : `전멸 원인: <b>${state.deathCause || '분대 전멸'}</b> · STAGE ${String(state.stage).padStart(2, '0')} ${reachedPct}% 지점<br/>함정과 마이너스 게이트를 피해 전력을 보존하세요!<br/>위로 보상 <b>+${consolation}G</b> 지급 — 아래 상점에서 강화 후 재도전하세요.`;
     ovStats.style.display = 'grid';
     stPower.textContent = Math.round(stats.totalVolleyDmg).toLocaleString();
     stContracts.textContent = '+' + state.contracts.toLocaleString() + 'G';
     stKills.textContent = state.kills.toLocaleString();
     btnStart.textContent = victory ? `STAGE ${String(state.stage + 1).padStart(2, '0')} 출격!` : '강화 후 재도전!';
+    ovScoreLine.textContent = victory ? `제출 점수: ${computeScore(victory).toLocaleString()}점` : '';
+    ovScoreLine.style.display = victory ? 'block' : 'none';
+    btnToTitle.style.display = 'block';
     overlay.classList.remove('hidden');
+    syncHudVisibility();
 
     if (window.Neoburi) {
       window.Neoburi.submitScore(computeScore(victory), {
@@ -2306,6 +2570,7 @@
     const th = THEMES[(state.stage - 1) % THEMES.length];
     const stats = getCombatStats();
     uiSquad.textContent = state.squad.toLocaleString();
+    pillSquad.classList.toggle('danger', state.squad <= 3 && (state.mode === 'playing' || state.mode === 'bonus'));
     uiPower.textContent = Math.round(stats.totalVolleyDmg).toLocaleString();
     uiContracts.textContent = state.contracts.toLocaleString();
     uiStage.textContent = state.mode === 'bonus'
@@ -2317,19 +2582,32 @@
 
     if (state.boss) {
       const bRatio = clamp(state.boss.hp / state.boss.maxHp, 0, 1);
-      const inExec = bRatio > 0 && bRatio <= 0.25;
+      // Unified 30% execute threshold (matches the in-world '처형' label).
+      // Keep zone + badge visible through the 0.65s frozen death moment.
+      const inExec = bRatio <= 0.30 && (bRatio > 0 || state.boss.frozen > 0);
       bossExecBadge.style.display = inExec ? 'inline-block' : 'none';
+      bossExecBadge.classList.toggle('pulsing', inExec);
       bossExecZone.classList.toggle('on', inExec);
     } else {
       bossExecBadge.style.display = 'none';
+      bossExecBadge.classList.remove('pulsing');
       bossExecZone.classList.remove('on');
     }
+    toastFeed.classList.toggle('boss-fight', !!state.boss);
     updateSkillButton();
+    updatePauseButton();
+    updateRunButtons();
 
     const fPct = state.feverT > 0 ? clamp((state.feverT / 6.0) * 100, 0, 100) : clamp(state.fever, 0, 100);
     uiFever.style.width = fPct + '%';
     uiFeverLbl.textContent = state.feverT > 0 ? '🔥 FEVER OVERDRIVE!' : 'FEVER';
     uiCombo.textContent = `COMBO ${state.combo}`;
+    const inBonus = state.mode === 'bonus';
+    bonusTimerBox.style.display = inBonus ? 'block' : 'none';
+    if (inBonus) {
+      uiBonusTimer.textContent = Math.max(0, state.bonusTimer).toFixed(1) + '초';
+      uiBonusBar.style.width = clamp((state.bonusTimer / 5.0) * 100, 0, 100) + '%';
+    }
   }
 
   /* =========================================================================
@@ -2354,14 +2632,18 @@
   window.addEventListener('keydown', (e) => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (!e.repeat) togglePause();
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
-      if (!e.repeat) fireExecute();
+      if (!e.repeat && !fireExecute()) skillCooldownFeedback();
     }
   });
   skillBtn.addEventListener('click', () => {
     sfx.init();
-    fireExecute();
+    if (!fireExecute()) skillCooldownFeedback();
   });
   window.addEventListener('keyup', (e) => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
@@ -2377,14 +2659,31 @@
       resetGame(false);
     }
   });
-  document.getElementById('btnRestart').addEventListener('click', () => {
+  btnRestart.addEventListener('click', () => {
     sfx.init();
     resetGame(false);
   });
-  document.getElementById('btnMute').addEventListener('click', (e) => {
+  btnMute.addEventListener('click', () => {
     sfx.init();
-    const on = sfx.toggleMute();
-    e.target.textContent = on ? '🔊 ON' : '🔇 OFF';
+    sfx.toggleMute();
+    syncMuteLabels();
+  });
+  btnPause.addEventListener('click', () => { sfx.init(); pauseGame(); });
+  document.getElementById('btnResume').addEventListener('click', () => { sfx.init(); resumeGame(); });
+  document.getElementById('btnPauseRestart').addEventListener('click', () => {
+    sfx.init();
+    pauseOverlay.classList.add('hidden');
+    resetGame(false);
+  });
+  document.getElementById('btnPauseTitle').addEventListener('click', () => { sfx.init(); goTitle(); });
+  document.getElementById('btnPauseMute').addEventListener('click', () => {
+    sfx.init();
+    sfx.toggleMute();
+    syncMuteLabels();
+  });
+  btnToTitle.addEventListener('click', () => { sfx.init(); goTitle(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseGame();
   });
 
   function resetLocalMetaState() {
@@ -2427,6 +2726,8 @@
     if (raw) applySaveData(JSON.parse(raw));
   } catch (e) {}
   renderShop();
+  updateHUD();
+  syncHudVisibility();
 
   if (window.Neoburi) {
     applySaveData(window.Neoburi.loadLocal('default', 'silent-executor'));
@@ -2532,6 +2833,8 @@
 
   function update(dt) {
     state.time += dt;
+    // Bottom hint is stage-1 onboarding only: fade it out after ~8s.
+    if (state.stage === 1 && state.time > 8) hudHint.classList.add('faded');
     if (updateEffects(dt)) {
       // Boss defeat just started the bonus rush; skip the rest of this frame.
       updateHUD();
@@ -2740,7 +3043,7 @@
             good = false;
             const lost = Math.max(1, Math.round(Math.abs(val) * lossMult));
             pushToast(`${chosen.label} -${lost}`, 'bad');
-            if (applySquadLoss(lost)) return;
+            if (applySquadLoss(lost, '분대 축소 게이트')) return;
           }
         } else if (op === 'x') {
           const gained = Math.min(120, state.squad * val) - state.squad;
@@ -2751,7 +3054,7 @@
           const rawLost = Math.max(1, state.squad - Math.max(1, Math.ceil(state.squad / val)));
           const lost = Math.max(1, Math.round(rawLost * lossMult));
           pushToast(`${chosen.label} ÷${val} (-${lost}명)`, 'bad');
-          if (applySquadLoss(lost)) return;
+          if (applySquadLoss(lost, '÷ 게이트에 분대 절반 소실')) return;
         } else if (op === 'pow') {
           if (val >= 0) {
             state.power += val;
@@ -2805,7 +3108,7 @@
       if (w.z <= 1.85) {
         if (Math.abs(w.x - state.playerX) < w.w * 0.55 && state.hitInvuln <= 0 && !fever) {
           pushToast('💥 바리케이드 충돌!', 'bad');
-          if (applySquadLoss(Math.max(3, Math.ceil(state.squad * 0.34)))) return;
+          if (applySquadLoss(Math.max(3, Math.ceil(state.squad * 0.34)), '바리케이드 충돌')) return;
         } else if (Math.abs(w.x - state.playerX) < w.w * 0.55 + 0.35 && state.hitInvuln <= 0 && !fever) {
           awardNearMiss(w.x, w.z);
         }
@@ -2821,7 +3124,7 @@
       h.hx = Math.sin(ang) * 3.1;
       if (h.z <= 1.85) {
         if (Math.abs(h.hx - state.playerX) < 1.35 && state.hitInvuln <= 0 && !fever) {
-          if (applySquadLoss(Math.max(2, Math.ceil(state.squad * 0.30)))) return;
+          if (applySquadLoss(Math.max(2, Math.ceil(state.squad * 0.30)), '흔들 망치에 맞음')) return;
         } else if (Math.abs(h.hx - state.playerX) < 1.35 + 0.35 && state.hitInvuln <= 0 && !fever) {
           awardNearMiss(h.hx, h.z);
         }
@@ -2835,7 +3138,7 @@
       r.z -= (adv + 4.2 * dt);
       if (r.z <= 1.85) {
         if (Math.abs(r.x - state.playerX) < r.w * 0.52 && state.hitInvuln <= 0 && !fever) {
-          if (applySquadLoss(Math.max(2, Math.ceil(state.squad * 0.28)))) return;
+          if (applySquadLoss(Math.max(2, Math.ceil(state.squad * 0.28)), '가시 통나무에 맞음')) return;
         } else if (Math.abs(r.x - state.playerX) < r.w * 0.52 + 0.35 && state.hitInvuln <= 0 && !fever) {
           awardNearMiss(r.x, r.z);
         }
@@ -3050,7 +3353,7 @@
         if (Math.abs(e.x - state.playerX) < 1.35) {
           if (state.hitInvuln <= 0 && !fever) {
             const dmg = e.kind === 'miniboss' ? 7 : (e.kind === 'armored' || e.kind === 'charger' ? 4 : (e.kind === 'mini' ? 1 : 2));
-            if (applySquadLoss(dmg)) return;
+            if (applySquadLoss(dmg, e.kind === 'miniboss' ? '정예 적과 충돌' : '적과 충돌')) return;
           }
           e.frozen = 0.16;
         } else {
@@ -3079,7 +3382,7 @@
           bs.z = 21;
           if (Math.abs(bs.x - state.playerX) < 2.2 && !fever) {
             pushToast('💥 보스 돌격 충격파!', 'bad');
-            if (applySquadLoss(Math.max(3, Math.ceil(state.squad * 0.32)))) return;
+            if (applySquadLoss(Math.max(3, Math.ceil(state.squad * 0.32)), '보스 돌격 충격파')) return;
           }
         }
 
@@ -3174,7 +3477,7 @@
       s.z -= s.vz * dt;
       if (s.z <= 1.70) {
         if (Math.abs(s.x - state.playerX) < 1.25 && state.hitInvuln <= 0 && !fever) {
-          if (applySquadLoss(Math.max(2, Math.ceil(state.squad * 0.26)))) return;
+          if (applySquadLoss(Math.max(2, Math.ceil(state.squad * 0.26)), '보스 탄막에 전멸')) return;
         }
         state.bossShots.splice(i, 1);
       }
@@ -3216,12 +3519,20 @@
     ctx.save();
     ctx.translate(sx, sy);
 
+    // Clear every frame: no other clear exists, so any region the sky or
+    // ground do not repaint would keep stale pixels (§9 addendum 4).
+    ctx.clearRect(-20, -20, W + 40, H + 40);
+
+    // Far edge of the ground (z = maxZ = 76): the sky must reach it,
+    // otherwise a never-painted band sits between sky and ground.
+    const groundTopY = HY + GH * (F / (76 + F));
+
     // 1. Sky Gradient
-    const skyG = ctx.createLinearGradient(0, 0, 0, HY + 40);
+    const skyG = ctx.createLinearGradient(0, 0, 0, groundTopY);
     skyG.addColorStop(0, th.sky1);
     skyG.addColorStop(1, th.sky2);
     ctx.fillStyle = skyG;
-    ctx.fillRect(-20, -20, W + 40, HY + 60);
+    ctx.fillRect(-20, -20, W + 40, groundTopY + 22);
 
     // Cute fluffy clouds
     for (let i = 0; i < 4; i++) {
@@ -3296,6 +3607,15 @@
         ctx.fill();
       }
     }
+
+    // Horizon fog (§9 addendum 2): melt the far ground into the sky so the
+    // perspective-compressed far strips never read as a flat band.
+    const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+    const fogG = ctx.createLinearGradient(0, groundTopY, 0, groundTopY + 150);
+    fogG.addColorStop(0, hexA(th.sky2, 0.95));
+    fogG.addColorStop(1, hexA(th.sky2, 0));
+    ctx.fillStyle = fogG;
+    ctx.fillRect(-20, groundTopY, W + 40, 150);
 
     // 2.2 Boss Arena Plaza Rings (Floor Layer)
     const plazaZ = state.boss ? state.boss.z : (STAGE_LENGTH - state.dist + 38);
@@ -3635,7 +3955,7 @@
       state.hitstop = Math.max(0, state.hitstop - rawDt);
       dt = 0;
     }
-    update(dt);
+    if (state.mode !== 'paused') update(dt);
     render();
     requestAnimationFrame(frame);
   }
@@ -3646,6 +3966,14 @@
     start() { resetGame(false); },
     end(victory) { showEndScreen(!!victory); },
     fireSkill() { return fireExecute(); },
+    pause() { pauseGame(); return state.mode; },
+    resume() { resumeGame(); return state.mode; },
+    forceBossHp(ratio) {
+      if (!state.boss) return false;
+      state.boss.hp = Math.max(1, Math.round(state.boss.maxHp * ratio));
+      updateHUD();
+      return true;
+    },
     freezeOneEnemy() {
       if (state.mode !== 'playing' && state.mode !== 'bonus') resetGame(false);
       const e = {
